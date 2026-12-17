@@ -9,15 +9,18 @@ function searchBox(key, ph) { return '<label class="sbox">' + '<svg viewBox="0 0
 
 // ---------- Surau / Masjid: senarai ----------
 vOrgs = function () {
-  var f = S.f, q = (f.oq || '').toLowerCase();
-  var list = D.orgs.filter(function (o) { return (!f.ocat || o.category === f.ocat) && (!q || (o.name + ' ' + contactsOf(o.id).map(function (c) { return c.full_name; }).join(' ')).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-  return header(D.orgs.length + ' surau / masjid', 'Surau / Masjid', '<button class="btn black" data-act="new-org">+ Surau / Masjid</button>') +
-    '<section class="card" style="padding:0"><div class="card-h" style="padding:18px 20px 0;flex-wrap:wrap;gap:12px">' + pills('ocat', [['', 'Semua']].concat(M.kategori.map(function (k) { return [k, k + ' <span class="tc">' + D.orgs.filter(function (o) { return o.category === k; }).length + '</span>']; })), f.ocat || '') + searchBox('oq', 'Nama surau / masjid atau PIC') + '</div>' +
-    '<div class="scroll"><table class="tbl"><thead><tr><th>Surau / Masjid</th><th>Kawasan</th><th>Projek aktif</th><th>Peringkat terkini</th><th>Aktiviti terakhir</th></tr></thead><tbody>' +
+  var f = S.f, q = (f.oq || '').toLowerCase(), arch = f.oarch === 'dibuang', pic = f.opic || '';
+  var nArch = D.orgs.filter(function (o) { return o.archived_at; }).length, nAct = D.orgs.length - nArch;
+  var list = D.orgs.filter(function (o) { return (arch ? !!o.archived_at : !o.archived_at) && (!f.ocat || o.category === f.ocat) && (!pic || projectsOf(o.id).some(function (p) { return p.pic_dalaman === pic; })) && (!q || (o.name + ' ' + contactsOf(o.id).map(function (c) { return c.full_name; }).join(' ')).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  return header(nAct + ' surau / masjid' + (nArch ? ' · ' + nArch + ' dibuang' : ''), 'Surau / Masjid', '<button class="btn black" data-act="new-org">+ Surau / Masjid</button>') +
+    '<section class="card" style="padding:0"><div class="card-h" style="padding:18px 20px 0;flex-wrap:wrap;gap:12px"><div class="filters">' + pills('oarch', [['', 'Dalam senarai <span class="tc">' + nAct + '</span>'], ['dibuang', 'Dibuang <span class="tc">' + nArch + '</span>']], f.oarch || '') +
+    '<select data-f="ocat" aria-label="Kawasan" class="selpill">' + opts(M.kategori, f.ocat, 'Semua kawasan') + '</select><select data-f="opic" aria-label="PIC dalaman" class="selpill">' + opts(picList(), pic, 'PIC dalaman: Semua') + '</select></div>' + searchBox('oq', 'Nama surau / masjid atau PIC') + '</div>' +
+    '<div class="scroll"><table class="tbl"><thead><tr><th>Surau / Masjid</th><th>Kawasan</th><th>Projek aktif</th><th>' + (arch ? 'Sebab dibuang' : 'Peringkat terkini') + '</th><th>' + (arch ? 'Tarikh dibuang' : 'Aktiviti terakhir') + '</th></tr></thead><tbody>' +
     list.map(function (o) {
       var ps = sortBy(projectsOf(o.id), 'last_activity', true), act = ps.filter(function (p) { return !closed(p); }), c = mainContact(o.id), top = act[0] || ps[0];
-      return '<tr class="click" data-href="#/org/' + o.id + '"><td><span class="who">' + avatar(c ? c.full_name : o.name, 32) + '<span>' + link('org', o.id, o.name) + '<span class="sub" style="display:block">' + h(c ? c.full_name + (c.role ? ' · ' + c.role : '') : 'Tiada PIC') + '</span></span></span></td><td style="color:var(--soft)">' + h(o.category) + '</td><td class="mono">' + act.length + ' / ' + ps.length + '</td><td>' + (top ? sB(top.status) : '—') + '</td><td class="mono" style="font-size:0.75rem;color:var(--muted)">' + fmt(top && top.last_activity) + '</td></tr>';
-    }).join('') + '</tbody></table></div>' + (list.length ? '' : '<div class="empty" style="margin:16px">Tiada surau / masjid sepadan</div>') + '</section>';
+      return '<tr class="click" data-href="#/org/' + o.id + '"><td><span class="who">' + avatar(c ? c.full_name : o.name, 32) + '<span>' + link('org', o.id, o.name) + '<span class="sub" style="display:block">' + h(c ? c.full_name + (c.role ? ' · ' + c.role : '') : 'Tiada PIC') + (top && top.pic_dalaman ? ' · PIC dalaman ' + h(top.pic_dalaman) : '') + '</span></span></span></td><td style="color:var(--soft)">' + h(o.category) + '</td><td class="mono">' + act.length + ' / ' + ps.length + '</td>' +
+        (arch ? '<td style="color:var(--soft)">' + h(o.archive_reason || '—') + '</td><td class="mono" style="font-size:0.75rem;color:var(--muted)">' + fmt(o.archived_at) + '</td>' : '<td>' + (top ? sB(top.status) : '—') + '</td><td class="mono" style="font-size:0.75rem;color:var(--muted)">' + fmt(top && top.last_activity) + '</td>') + '</tr>';
+    }).join('') + '</tbody></table></div>' + (list.length ? '' : '<div class="empty" style="margin:16px">' + (arch ? 'Tiada surau / masjid dibuang' : 'Tiada surau / masjid sepadan') + '</div>') + '</section>';
 };
 
 // ---------- Surau / Masjid: profil ----------
@@ -31,14 +34,14 @@ vOrg = function (id) {
   var o = orgOf(id); if (!o) return notFound();
   var ps = sortBy(projectsOf(id), 'last_activity', true), cs = contactsOf(id), c = mainContact(id);
   var pid = (S.qp && projOf(S.qp) && projOf(S.qp).org_id === id) ? S.qp : (S.f.oproj && projOf(S.f.oproj) && projOf(S.f.oproj).org_id === id ? S.f.oproj : ((ps.filter(function (p) { return !closed(p); })[0] || ps[0] || {}).id));
-  var p = pid ? projOf(pid) : null, tab = S.f.otab || 'sum', wa = c && waLink(c.phone);
+  var p = pid ? projOf(pid) : null, tab = S.f.otab || 'sum', wa = c && waFor(p, c);
   var rb = function (href, icon, label, attrs) { return href ? '<a class="rbtn" href="' + href + '"' + (attrs || '') + ' aria-label="' + label + '" title="' + label + '">' + icon + '</a>' : '<button type="button" class="rbtn" ' + attrs + ' aria-label="' + label + '" title="' + label + '">' + icon + '</button>'; };
   var head = '<a href="#/orgs" class="back">← Semua surau / masjid</a><header class="prof"><div class="prof-av">' + avatar(c ? c.full_name : o.name, 96) + '<div class="rbtns">' +
     (c && c.phone ? rb('tel:' + String(c.phone).replace(/[^\d+]/g, ''), IC.phone, 'Telefon ' + c.full_name) : '') + (wa ? rb(wa, IC.chat, 'WhatsApp ' + c.full_name, ' target="_blank" rel="noopener"') : '') + (c && c.email ? rb('mailto:' + c.email, IC.mail, 'E-mel ' + c.full_name) : '') +
     rb('', IC.cal, 'Meeting baharu', 'data-act="meeting" data-org="' + id + '"' + (p ? ' data-project="' + p.id + '"' : '')) + rb('', IC.pen, 'Conteng', 'data-act="conteng"') + '</div></div>' +
     '<div class="prof-main"><h1>' + h(o.name) + '</h1><div class="prof-meta"><span>' + h(c ? c.full_name + (c.role ? ' – ' + c.role : '') : 'Tiada PIC') + ' · ' + h(o.category) + '</span>' + (c && c.phone ? '<span class="mono">' + h(c.phone) + '</span>' : '') + (o.address ? '<span>' + h(o.address) + '</span>' : '') + (c && c.email ? '<span>' + h(c.email) + '</span>' : '') + '</div>' +
     '<div class="pchips">' + ps.map(function (x) { return '<button type="button" class="pchip" data-oproj="' + x.id + '" aria-pressed="' + (x.id === pid) + '"><span class="dot" style="background:' + DOT[x.status] + '"></span>' + h(x.title) + '</button>'; }).join('') + '<button type="button" class="pchip add" data-act="new-project" data-org="' + id + '">+ Projek</button></div></div>' +
-    '<div class="prof-right">' + (p ? '<button type="button" class="prio-btn" data-prio="' + p.id + '" title="Klik untuk tukar keutamaan">' + pB(p.priority) + '</button>' : '') + '<button class="btn sm" data-act="edit-org" data-id="' + id + '">Edit surau / masjid</button></div></header>' +
+    '<div class="prof-right">' + (p ? '<button type="button" class="prio-btn" data-prio="' + p.id + '" title="Klik untuk tukar keutamaan">' + pB(p.priority) + '</button>' : '') + '<button class="btn sm" data-act="edit-org" data-id="' + id + '">Edit surau / masjid</button>' + (o.archived_at ? '' : '<button class="btn sm ghost" data-act="org-archive" data-id="' + id + '">Buang dari senarai</button>') + '</div></header>' + archiveBanner(o) +
     tabs('otab', [['sum', 'Ringkasan'], ['det', 'Details'], ['files', 'Files', D.documents.filter(function (d) { return p ? d.project_id === p.id : d.org_id === id; }).length]], tab);
   if (tab === 'det') return head + orgDetails(o, p, cs);
   if (tab === 'files') return head + orgFiles(o, p);
@@ -48,7 +51,7 @@ vOrg = function (id) {
   var qlog = '<form class="card qlog" data-form="qlog"><input type="hidden" name="org_id" value="' + id + '"><input type="hidden" name="project_id" value="' + (p ? p.id : '') + '"><div class="card-h"><div><h2>Log perbualan</h2><div class="sub">Ringkaskan WhatsApp / call. Terus masuk garis masa.</div></div></div>' +
     '<div class="seg" role="radiogroup" aria-label="Saluran">' + ['WhatsApp', 'Call', 'E-mel', 'Meeting', 'Surat'].map(function (ch, i) { return '<label class="segopt"><input type="radio" name="channel" value="' + ch + '"' + (i === 0 ? ' checked' : '') + '><span>' + ch + '</span></label>'; }).join('') + '</div>' +
     (cs.length > 1 ? F('Dengan', sel('contact_id', cs.map(function (x) { return [x.id, x.full_name]; }), c ? c.id : '')) : '<input type="hidden" name="contact_id" value="' + (c ? c.id : '') + '">') +
-    '<textarea name="summary" rows="4" required placeholder="cth: Pn Nadiatul kata bos setuju, tunggu surat kelulusan minggu depan"></textarea><div class="qlog-f">' + F('Follow-up seterusnya', inp('next_followup', '', 'type="date"')) + '<button type="submit" class="btn black">Simpan log</button></div></form>';
+    '<textarea name="summary" rows="4" required placeholder="cth: Imam kata AJK setuju, tunggu tarikh minggu depan"></textarea>' + (p ? followupBox(p.id) : '') + '<div class="qlog-f">' + F('Follow-up seterusnya', inp('next_followup', '', 'type="date"')) + '<button type="submit" class="btn black">Simpan log</button></div></form>';
   var right = p ? projCards(p) : '<section class="card"><div class="empty">Surau / Masjid ini belum ada projek.<br><button class="btn black" data-act="new-project" data-org="' + id + '" style="margin-top:10px">+ Projek</button></div></section>';
   return head + '<div class="osum"><section class="card"><div class="card-h"><h2>Garis masa</h2><button class="btn sm" data-act="log" data-org="' + id + '"' + (p ? ' data-project="' + p.id + '"' : '') + '>+ Log penuh</button></div>' + tl + '</section>' + qlog + '<div class="ocards">' + right + '</div></div>';
 };
@@ -60,7 +63,8 @@ function projCards(p) {
     '<div class="stepper" role="list">' + STAGES.map(function (s, i) { return '<span role="listitem" class="' + (i < si ? 'done' : i === si ? 'cur' : '') + '">' + (i < si ? '✓ ' : '') + s + '</span>'; }).join('') + '</div>' +
     (p.status === 'Selesai' || p.status === 'Reject' ? '<div class="sub">' + sB(p.status) + (p.reject_reason ? ' ' + h(p.reject_reason) : '') + '</div>' : '') +
     '<div class="kc-l" style="margin-top:6px">Nilai dibincangkan</div><div class="pc-v">' + (p.value_rm != null ? rm(p.value_rm) : '—') + '</div><div class="sub">' + Math.round((ODDS[p.status] || 0) * 100) + '% peluang' + (p.program_date ? ' · program ' + fmt(p.program_date) : '') + (!closed(p) ? ' · follow-up ' + (p.next_followup ? fmt(p.next_followup) : 'tiada tarikh') : '') + '</div>' +
-    '<div class="pc-a"><button type="button" class="btn sm black" data-act="status" data-id="' + p.id + '">Tukar status</button><button type="button" class="btn sm" data-act="edit-project" data-id="' + p.id + '">Edit</button></div></section>' +
+    (closed(p) ? '' : '<div class="filters">' + fasaBadge(p) + (p.pic_dalaman ? '<span class="tag">PIC: ' + h(p.pic_dalaman) + '</span>' : '') + '</div>') +
+    '<div class="pc-a">' + waButton(p, 'sm') + '<button type="button" class="btn sm black" data-act="status" data-id="' + p.id + '">Tukar status</button><button type="button" class="btn sm" data-act="edit-project" data-id="' + p.id + '">Edit</button></div></section>' +
     '<section class="pc-lime"><div class="pc-h"><span class="kc-l">Tugasan</span><span class="sub">' + tasks.length + ' belum selesai</span></div>' +
     (nextT ? '<div class="pc-t">' + h(nextT.description) + '</div><div class="sub">' + (nextT.due_date ? (daysLate(nextT.due_date) > 0 ? '<b style="color:var(--red)">Lewat ' + daysLate(nextT.due_date) + ' hari</b>' : fmt(nextT.due_date)) + (nextT.due_time ? ', ' + String(nextT.due_time).slice(0, 5) : '') : 'Tiada tarikh') + ' · ' + h(nextT.assignee || 'Saya') + ' ' + pB(nextT.priority) + '</div>' : '<div class="pc-t">Tiada tugasan tertunggak</div>') +
     (tasks.length > 1 ? '<ul class="pc-list">' + tasks.slice(1, 4).map(function (x) { return '<li><button type="button" class="tick sm" data-tdone="' + x.id + '" aria-label="Tanda selesai">' + IC.task + '</button>' + h(x.description) + '</li>'; }).join('') + '</ul>' : '') +
@@ -72,9 +76,9 @@ function orgDetails(o, p, cs) {
   return '<form data-form="details" class="det"><input type="hidden" name="org_id" value="' + o.id + '"><input type="hidden" name="contact_id" value="' + (c ? c.id : '') + '"><input type="hidden" name="project_id" value="' + (p ? p.id : '') + '">' +
     '<div class="row"><section class="card" style="flex:1 1 380px"><div class="card-h"><div><h2>PIC</h2><div class="sub">' + (c ? h(c.full_name) + ' di ' + h(o.name) : 'Belum ada PIC') + '</div></div><div class="filters">' + (cs.length > 1 ? '<select data-ocontact aria-label="Pilih PIC" style="height:34px;border-radius:8px">' + opts(cs.map(function (x) { return [x.id, x.full_name]; }), c ? c.id : '') + '</select>' : '') + '<button type="button" class="btn sm" data-act="new-contact" data-org="' + o.id + '">+ PIC</button></div></div>' +
     (c ? '<div class="fgrid">' + F('Nama', inp('c_full_name', c.full_name, 'required')) + F('Jawatan', inp('c_role', c.role)) + F('E-mel', inp('c_email', c.email, 'type="email"')) + F('Telefon', inp('c_phone', c.phone, 'type="tel"')) + '</div>' : '<div class="empty">Tambah PIC dengan butang + PIC</div>') + '</section>' +
-    '<section class="card" style="flex:1 1 380px"><div class="card-h"><div><h2>Surau / Masjid</h2><div class="sub">' + h(o.category) + '</div></div></div><div class="fgrid">' + F('Nama surau / masjid', inp('o_name', o.name, 'required')) + F('Kawasan', sel('o_category', M.kategori, o.category)) + F('Alamat', inp('o_address', o.address), true) + F('Catatan', ta('o_notes', o.notes, 2), true) + '</div></section></div>' +
+    '<section class="card" style="flex:1 1 380px"><div class="card-h"><div><h2>Surau / Masjid</h2><div class="sub">' + h(o.category) + '</div></div></div><div class="fgrid">' + F('Nama surau / masjid', inp('o_name', o.name, 'required')) + F('Kawasan', kawasanInput('o_category', o.category)) + F('Alamat', inp('o_address', o.address), true) + F('Catatan', ta('o_notes', o.notes, 2), true) + '</div></section></div>' +
     (p ? '<section class="card"><div class="card-h"><div><h2>Projek</h2><div class="sub">' + h(p.title) + '</div></div>' + sB(p.status) + '</div><div class="fgrid three">' + F('Tajuk projek', inp('p_title', p.title, 'required')) + F('Program', sel('p_program', M.program, p.program, '—')) + F('Keutamaan', sel('p_priority', M.priority, p.priority || 'Sederhana')) +
-      F('Nilai (RM)', inp('p_value_rm', p.value_rm, 'inputmode="decimal"')) + F('Tarikh program', inp('p_program_date', p.program_date, 'type="date"')) + F('Follow-up', inp('p_next_followup', p.next_followup, 'type="date"')) + F('Tindakan seterusnya', inp('p_next_action', p.next_action), true) + '</div><div class="sub">Status ditukar melalui butang "Tukar status" supaya sejarah direkod.</div></section>' : '') +
+      F('Nilai (RM)', inp('p_value_rm', p.value_rm, 'inputmode="decimal"')) + F('Tarikh program', inp('p_program_date', p.program_date, 'type="date"')) + F('Follow-up', inp('p_next_followup', p.next_followup, 'type="date"')) + F('PIC dalaman', picInput('p_pic_dalaman', p.pic_dalaman)) + F('Tindakan seterusnya', inp('p_next_action', p.next_action), true) + '</div><div class="sub">Status ditukar melalui butang "Tukar status" supaya sejarah direkod.</div></section>' : '') +
     '<div class="mfoot"><button type="button" class="btn" data-tab="otab:det">Batal perubahan</button><button type="submit" class="btn black">✓ Simpan maklumat</button></div></form>';
 }
 function orgFiles(o, p) {
@@ -85,18 +89,19 @@ function orgFiles(o, p) {
 // ---------- Pipeline Projek ----------
 vPipe = function () {
   var f = S.f, tab = f.ptab || 'board', open = D.projects.filter(function (p) { return !closed(p); });
-  var flt = function (p) { var o = orgOf(p.org_id); return (!f.ppr || f.ppr === 'Semua' || p.priority === f.ppr) && (!f.pcat || (o && o.category === f.pcat)) && (!f.pprog || p.program === f.pprog); };
+  var flt = function (p) { var o = orgOf(p.org_id); return (!f.ppr || f.ppr === 'Semua' || p.priority === f.ppr) && (!f.pcat || (o && o.category === f.pcat)) && (!f.pprog || p.program === f.pprog) && (!f.ppic || p.pic_dalaman === f.ppic); };
   var hdr = header(open.length + ' projek terbuka bernilai ' + rm(sumRM(open)), 'Pipeline Projek', '<button class="btn" data-act="export">Eksport</button><button class="btn black" data-act="new-project">+ Projek</button>') + tabs('ptab', [['board', 'Papan'], ['list', 'Semua projek', D.projects.length]], tab);
   if (tab === 'list') return hdr + pipeList();
   var since = addDays(today(), -90), cols = STAGES.concat(['Selesai']);
   return hdr + '<div class="filters">' + pills('ppr', [['Semua', 'Semua']].concat(M.priority.map(function (x) { return [x, x]; })), f.ppr || 'Semua') +
-    '<select data-f="pcat" aria-label="Kawasan" class="selpill">' + opts(M.kategori, f.pcat, 'Semua kawasan') + '</select><select data-f="pprog" aria-label="Program" class="selpill">' + opts(M.program, f.pprog, 'Semua program') + '</select><span class="sub" style="margin-left:auto">Seret kad untuk tukar status</span></div>' +
+    '<select data-f="pcat" aria-label="Kawasan" class="selpill">' + opts(M.kategori, f.pcat, 'Semua kawasan') + '</select><select data-f="pprog" aria-label="Program" class="selpill">' + opts(M.program, f.pprog, 'Semua program') + '</select>' + picSelect() + '<span class="sub" style="margin-left:auto">Seret kad untuk tukar status</span></div>' +
     '<div class="board">' + cols.map(function (s) {
       var L = sortBy(D.projects.filter(function (p) { return p.status === s && flt(p) && (s !== 'Selesai' || dLocal(p.updated_at) >= since); }), 'last_activity', true);
       return '<section class="bcol" data-drop="' + s + '"><div class="bcol-h"><span class="dot" style="background:' + DOT[s] + '"></span><b>' + s + '</b><span class="tc">' + L.length + '</span><span class="bsum">' + rmK(sumRM(L)) + '</span></div>' +
         (L.length ? L.map(bCard).join('') : '<div class="bempty">Tiada projek</div>') + '</section>';
     }).join('') + '</div>';
 };
+function picSelect() { return '<select data-f="ppic" aria-label="PIC dalaman" class="selpill">' + opts(picList(), S.f.ppic, 'PIC dalaman: Semua') + '</select>'; }
 function bCard(p) {
   var c = mainContact(p.org_id), pct = Math.round((ODDS[p.status] || 0) * 100), dt = p.status === 'Confirm' || p.status === 'Selesai' ? (p.program_date ? 'program ' + fmtS(p.program_date) : 'tiada tarikh program') : (p.next_followup ? 'follow-up ' + fmtS(p.next_followup) : '<span style="color:var(--red)">tiada tarikh!</span>');
   return '<a class="bcard" draggable="true" data-pid="' + p.id + '" href="#/org/' + p.org_id + '?p=' + p.id + '"><span class="bc-top">' + avatar(c ? c.full_name : orgName(p.org_id), 28) + '<b>' + h(orgName(p.org_id)) + '</b></span><span class="bc-v">' + (p.value_rm != null ? rm(p.value_rm) : '—') + '</span><span class="sub">' + h(p.program || p.title) + ' · ' + dt + '</span>' +
@@ -104,11 +109,11 @@ function bCard(p) {
 }
 function pipeList() {
   var f = S.f, st = f.lst || '', q = (f.lq || '').toLowerCase(), sk = f.lsort || 'value', dir = f.ldir || -1;
-  var L = D.projects.filter(function (p) { var c = mainContact(p.org_id); return (!st || p.status === st) && (!q || (orgName(p.org_id) + ' ' + p.title + ' ' + (c ? c.full_name : '')).toLowerCase().indexOf(q) >= 0); });
+  var L = D.projects.filter(function (p) { var c = mainContact(p.org_id); return (!st || p.status === st) && (!f.ppic || p.pic_dalaman === f.ppic) && (!q || (orgName(p.org_id) + ' ' + p.title + ' ' + (c ? c.full_name : '')).toLowerCase().indexOf(q) >= 0); });
   var key = { org: function (p) { return orgName(p.org_id); }, prog: function (p) { return p.program || ''; }, status: function (p) { return M.status.indexOf(p.status); }, value: function (p) { return Number(p.value_rm) || 0; }, odds: function (p) { return ODDS[p.status] || 0; }, date: function (p) { return (closed(p) ? p.program_date : p.next_followup) || ''; } }[sk];
   L.sort(function (a, b) { var x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
   var th = function (k, label, right) { return '<th' + (right ? ' style="text-align:right"' : '') + '><button type="button" class="thbtn" data-lsort="' + k + '">' + label + (sk === k ? (dir > 0 ? ' ↑' : ' ↓') : '') + '</button></th>'; };
-  return '<section class="card" style="padding:0"><div class="card-h" style="padding:18px 20px 0;flex-wrap:wrap;gap:12px"><div><h2>Semua projek</h2><div class="sub">' + L.length + ' projek · ' + rm(sumRM(L)) + '</div></div>' + searchBox('lq', 'Surau / Masjid, PIC atau projek') + '</div>' +
+  return '<section class="card" style="padding:0"><div class="card-h" style="padding:18px 20px 0;flex-wrap:wrap;gap:12px"><div><h2>Semua projek</h2><div class="sub">' + L.length + ' projek · ' + rm(sumRM(L)) + '</div></div><div class="filters">' + picSelect() + searchBox('lq', 'Surau / Masjid, PIC atau projek') + '</div></div>' +
     '<div style="padding:12px 20px 0">' + pills('lst', [['', 'Semua <span class="tc">' + D.projects.length + '</span>']].concat(M.status.map(function (s) { return [s, '<span class="dot" style="background:' + DOT[s] + '"></span>' + s + ' <span class="tc">' + D.projects.filter(function (p) { return p.status === s; }).length + '</span>']; })), st) + '</div>' +
     '<div class="scroll"><table class="tbl"><thead><tr>' + th('org', 'Surau / Masjid') + th('prog', 'Program') + th('status', 'Status') + th('value', 'Nilai', 1) + th('odds', 'Peluang', 1) + th('date', 'Tarikh', 1) + '</tr></thead><tbody>' +
     L.map(function (p) { var c = mainContact(p.org_id), dt = closed(p) ? p.program_date : p.next_followup; return '<tr class="click" data-href="#/org/' + p.org_id + '?p=' + p.id + '"><td><span class="who">' + avatar(c ? c.full_name : orgName(p.org_id), 30) + '<span><b>' + h(orgName(p.org_id)) + '</b><span class="sub" style="display:block">' + h((c ? c.full_name + ' · ' : '') + p.title) + '</span></span></span></td><td>' + h(p.program || '—') + '</td><td' + (p.reject_reason ? ' title="' + h(p.reject_reason) + '"' : '') + '>' + sB(p.status) + '</td><td class="mono" style="text-align:right">' + rm(p.value_rm) + '</td><td class="mono" style="text-align:right">' + Math.round((ODDS[p.status] || 0) * 100) + '%</td><td class="mono" style="text-align:right">' + fmtS(dt) + '</td></tr>'; }).join('') +
@@ -219,7 +224,8 @@ function saveLook(k, v) { var L = look(); L[k] = v; try { localStorage.setItem('
 toggleTheme = function () { saveLook('theme', theme() === 'dark' ? 'light' : 'dark'); };
 function vSettings() {
   var tab = S.f.stab || 'profil', m = S.meta || {}, L = look();
-  var hdr = header('Profil, rupa &amp; data', 'Tetapan') + tabs('stab', [['profil', 'Profil'], ['rupa', 'Rupa'], ['data', 'Data']], tab);
+  var hdr = header('Profil, rupa &amp; data', 'Tetapan') + tabs('stab', [['profil', 'Profil'], ['wa', 'Template WhatsApp'], ['rupa', 'Rupa'], ['data', 'Data']], tab);
+  if (tab === 'wa') return hdr + waSettings();
   if (tab === 'rupa') {
     var opt = function (k, list, cur) { return '<div class="seg">' + list.map(function (x) { return '<button type="button" data-look="' + k + ':' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
     var rowx = function (label, ctl) { return '<div class="lrow"><span>' + label + '</span>' + ctl + '</div>'; };
@@ -293,12 +299,14 @@ document.addEventListener('submit', function (e) {
   var f = formObj(form), done = function () { unbusy(); };
   if (k === 'qlog') run(async function () {
     await ins('interactions', [cleanObj({ org_id: f.org_id, project_id: f.project_id, contact_id: f.contact_id, channel: f.channel || 'WhatsApp', summary: f.summary, next_followup: f.next_followup })]);
-    if (f.project_id && f.next_followup) await upd('projects', f.project_id, { next_followup: f.next_followup });
+    var p = f.project_id && projOf(f.project_id);
+    if (f.as_followup && p) await upd('projects', p.id, followupPatch(p, f.next_followup));
+    else if (f.project_id && f.next_followup) await upd('projects', f.project_id, { next_followup: f.next_followup });
   }, 'Log disimpan', ['interactions', 'projects']).finally(done);
   else if (k === 'details') run(async function () {
-    await upd('orgs', f.org_id, cleanObj({ name: f.o_name, category: f.o_category, address: f.o_address, notes: f.o_notes }));
+    await upd('orgs', f.org_id, cleanObj({ name: f.o_name, category: f.o_category || 'Lain-Lain', address: f.o_address, notes: f.o_notes }));
     if (f.contact_id && f.c_full_name) await upd('contacts', f.contact_id, cleanObj({ full_name: f.c_full_name, role: f.c_role, email: f.c_email, phone: f.c_phone }));
-    if (f.project_id) await upd('projects', f.project_id, cleanObj({ title: f.p_title, program: f.p_program, priority: f.p_priority, value_rm: NUM(f.p_value_rm) == null ? '' : NUM(f.p_value_rm), program_date: f.p_program_date, next_followup: f.p_next_followup, next_action: f.p_next_action }));
+    if (f.project_id) await upd('projects', f.project_id, cleanObj({ title: f.p_title, program: f.p_program, priority: f.p_priority, value_rm: NUM(f.p_value_rm) == null ? '' : NUM(f.p_value_rm), program_date: f.p_program_date, next_followup: f.p_next_followup, next_action: f.p_next_action, pic_dalaman: f.p_pic_dalaman }));
   }, 'Maklumat disimpan', ['orgs', 'contacts', 'projects']).finally(done);
   else if (k === 'qtask') run(function () { return ins('tasks', [cleanObj({ description: f.description, project_id: f.project_id, due_date: f.due_date, due_time: f.due_time, priority: f.priority || 'Sederhana', assignee: f.assignee || 'Saya' })]); }, 'Tindakan ditambah', ['tasks', 'projects']).finally(done);
   else if (k === 'target') { var v = setTarget(f.target); toast('Sasaran: ' + rm(v) + ' sebulan'); done(); render(); }

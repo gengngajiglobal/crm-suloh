@@ -584,3 +584,10 @@ a.kc:hover{transform:translateY(-2px)}
 /* v1.5.2: saiz teks sebenar (rem) & lebar kandungan */
 html{font-size:16px}:root[data-size=S]{font-size:14.4px}:root[data-size=L]{font-size:18px}
 .main{max-width:1680px;margin-inline:auto}
+/* ---------- CRM Carian Surau: ciri surau ---------- */
+.side .brand-mark{height:auto;width:56px;max-width:100%;object-fit:contain}
+.fu-check{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;background:var(--purple-bg);color:var(--ink);font-weight:600;cursor:pointer}
+.fu-check input{width:18px;height:18px;margin-top:2px;accent-color:var(--purple);flex-shrink:0}
+.fu-check .sub{font-weight:500}
+.arch-banner{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:var(--rej-bg);border-color:transparent;color:var(--ink)}
+.wa-preview{margin:0;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font:inherit;font-size:0.8125rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}

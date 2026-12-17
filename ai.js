@@ -61,7 +61,7 @@ function mReview(p, item) {
     F('Surau / Masjid *', '<select name="org_id" data-dep="rv-org" required>' + opts(orgOpts, orgSel, 'Pilih…') + '</select>') +
     '<div data-rv-neworg class="fgrid" style="grid-column:1/-1;' + (orgSel === NEW ? '' : 'display:none') + '">' + F('Nama surau / masjid baharu', inp('org_new', org.new_name || '')) + F('Kawasan', sel('org_cat', M.kategori, org.category || 'Lain-Lain')) + '</div>' +
     F('Projek', '<select name="project_id" data-dep="rv-proj">' + projOptsRv(orgSel === NEW ? null : orgSel, projSel) + '</select>') +
-    '<div data-rv-newproj class="fgrid" style="grid-column:1/-1;' + (projSel === NEW ? '' : 'display:none') + '">' + F('Tajuk projek baharu', inp('proj_new', pr.new_title || 'Outreach ' + new Date().getFullYear())) + F('Program', sel('proj_prog', M.program, pr.program, '—')) + '</div>' +
+    '<div data-rv-newproj class="fgrid" style="grid-column:1/-1;' + (projSel === NEW ? '' : 'display:none') + '">' + F('Tajuk projek baharu', inp('proj_new', pr.new_title || 'SuLOh ' + new Date().getFullYear())) + F('Program', sel('proj_prog', M.program, pr.program, '—')) + '</div>' +
     '</div>' +
     '<div data-rv-sec="meeting" class="fgrid"' + (S.rv.kind === 'meeting' ? '' : ' hidden') + '>' + F('Tajuk meeting *', inp('m_title', mt.title || ''), true) + F('Tarikh &amp; masa', inp('m_at', dt, 'type="datetime-local"')) + F('Lokasi / pautan', inp('m_loc', mt.location || '')) +
     F('Ringkasan perbincangan', ta('m_summary', mt.summary, 3), true) + F('Keputusan', ta('m_decisions', mt.decisions, 2), true) + '</div>' +

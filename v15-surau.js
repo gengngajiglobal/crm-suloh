@@ -1,0 +1,140 @@
+/* CRM Carian Surau — ciri surau atas skrin PRM: fasa follow-up, WhatsApp bertemplat, Buang/Pulihkan, PIC dalaman, Tetapan template.
+   Logik tulen dalam surau.js (window.SURAU). Fail ini hanya UI. */
+'use strict';
+
+var ARCHIVE_REASONS = ['Tiada respon langsung', 'Nombor tidak sah', 'Surau ditutup / bergabung', 'Rekod berganda', 'Lain-lain'];
+var PIC_DEFAULT = ['Zul', 'Firdaus'];
+
+// ---------- senarai pilihan ----------
+/** PIC dalaman: Zul, Firdaus, kemudian nilai lain yang ada dalam data. */
+function picList() {
+  var seen = {}, out = PIC_DEFAULT.slice();
+  PIC_DEFAULT.forEach(function (x) { seen[x] = 1; });
+  D.projects.map(function (p) { return String(p.pic_dalaman || '').trim(); }).filter(Boolean).sort(function (a, b) { return a.localeCompare(b); })
+    .forEach(function (x) { if (!seen[x]) { seen[x] = 1; out.push(x); } });
+  return out;
+}
+function dataList(id, list) { return '<datalist id="' + id + '">' + list.map(function (x) { return '<option value="' + h(x) + '"></option>'; }).join('') + '</datalist>'; }
+function kawasanInput(name, val) { return inp(name, val, 'list="dl-kawasan" placeholder="cth: Petaling" autocomplete="off"') + dataList('dl-kawasan', M.kategori); }
+function picInput(name, val) { return inp(name, val, 'list="dl-pic" placeholder="cth: Zul" autocomplete="off"') + dataList('dl-pic', picList()); }
+
+// ---------- fasa ----------
+function fasaOf(p) { var f = Number(p && p.fasa) || 0; return Math.max(0, Math.min(5, f)); }
+function fasaText(p) { var f = fasaOf(p); return f >= 5 ? 'Kitaran tamat' : 'Fasa ' + f + ' · ' + SURAU.PHASE_LABEL[f]; }
+function fasaBadge(p) { return badge(fasaText(p), fasaOf(p) >= 5 ? ['--grey-bg', '--soft'] : ['--purple-bg', '--purple']); }
+/** Tarikh approach = interaksi terawal projek, jika tiada → tarikh projek dicipta, jika tiada → null (planNext guna hari ini). */
+function approachDate(p) {
+  var first = D.interactions.filter(function (x) { return x.project_id === p.id && x.happened_at; }).map(function (x) { return dLocal(x.happened_at); }).sort()[0];
+  return first || dLocal(p.created_at) || null;
+}
+function followupPlan(p) { return SURAU.planNext(approachDate(p), fasaOf(p), today()); }
+/** Kotak "Rekod sebagai follow-up" untuk borang log. Kosong jika projek ditutup / kitaran tamat. */
+function followupBox(pid) {
+  var p = pid ? projOf(pid) : null;
+  if (!p || closed(p) || fasaOf(p) >= 5) return '';
+  var n = followupPlan(p);
+  return '<label class="fu-check"><input type="checkbox" name="as_followup" checked> <span>Rekod sebagai follow-up ' + h(SURAU.PHASE_LABEL[fasaOf(p)]) +
+    '<span class="sub" style="display:block">Seterusnya: ' + h(n.fasa >= 5 ? 'kitaran tamat' : SURAU.PHASE_LABEL[n.fasa]) + ' pada ' + fmt(n.next_followup) + '</span></span></label>';
+}
+/** Patch projek selepas log follow-up. Tarikh follow-up yang diisi sendiri mengatasi tarikh dikira. */
+function followupPatch(p, ownDate) { var n = followupPlan(p); return { fasa: n.fasa, next_followup: ownDate || n.next_followup, next_action: n.next_action }; }
+
+// ---------- WhatsApp bertemplat ----------
+function waTemplate(fasa) {
+  var k = Math.max(0, Math.min(4, Number(fasa) || 0));
+  var row = D.wa_templates.filter(function (x) { return Number(x.fasa) === k; })[0];
+  return row && row.body ? row.body : SURAU.DEFAULT_TEMPLATES[k];
+}
+function waLinks() { var s = D.app_settings[0] || {}; return { link_kk: s.link_kk || '', link_video: s.link_video || '', link_poster: s.link_poster || '' }; }
+function jumlahConfirm() { return activeProjects().filter(function (p) { return p.status === 'Confirm' || p.status === 'Selesai'; }).length; }
+function waCtx(p, c, links) {
+  var o = orgOf(p.org_id) || {}, L = links || waLinks();
+  return { pic: c ? c.full_name : '', pemilik: p.pic_dalaman || '', nama: o.name || '', kawasan: o.category || '', jumlah_confirm: jumlahConfirm(),
+    link_kk: L.link_kk, link_video: L.link_video, link_poster: L.link_poster };
+}
+/** Pautan wa.me dengan mesej fasa semasa projek. '' jika tiada nombor mudah alih sah. */
+function waHref(p, c) {
+  c = c || mainContact(p.org_id);
+  var u = SURAU.waUrl(c && c.phone);
+  return u ? u + '?text=' + encodeURIComponent(SURAU.waText(waTemplate(p.fasa), waCtx(p, c))) : '';
+}
+/** Butang "WhatsApp fasa N" (kosong jika projek ditutup atau tiada nombor sah). */
+function waButton(p, cls) {
+  if (!p || closed(p)) return '';
+  var href = waHref(p); if (!href) return '';
+  return '<a class="btn ' + (cls || '') + '" href="' + h(href) + '" target="_blank" rel="noopener">' + IC.chat + 'WhatsApp fasa ' + Math.min(fasaOf(p), 4) + '</a>';
+}
+/** Pautan WhatsApp untuk satu PIC: bertemplat bila projek aktif diketahui, jika tidak pautan biasa. */
+function waFor(p, c) { return p && !closed(p) ? waHref(p, c) : waLink(c && c.phone); }
+
+// ---------- Buang / Pulihkan ----------
+function archiveBanner(o) {
+  if (!o.archived_at) return '';
+  return '<section class="card arch-banner"><div><b>Dibuang dari senarai</b> pada ' + fmt(o.archived_at) + (o.archive_reason ? ' · ' + h(o.archive_reason) : '') +
+    '<div class="sub">Tidak dikira dalam dashboard, pipeline, tindakan dan kalendar.</div></div><button type="button" class="btn black" data-act="org-restore" data-id="' + o.id + '">Pulihkan ke senarai</button></section>';
+}
+function mArchive(o) {
+  modal('Buang dari senarai · ' + o.name, '<div class="sub">Surau / masjid ini akan disorok daripada senarai, dashboard, pipeline, tindakan dan kalendar. Rekod tidak dipadam dan boleh dipulihkan.</div>' +
+    F('Sebab *', sel('archive_reason', ARCHIVE_REASONS, '', 'Pilih sebab…', 'required')) + F('Catatan', ta('archive_note', '', 2, 'placeholder="Pilihan"')), 'Buang dari senarai',
+    function (f) {
+      var reason = f.archive_reason + (f.archive_note ? ' — ' + f.archive_note : '');
+      return run(function () { return upd('orgs', o.id, { archived_at: today(), archive_reason: reason }); }, 'Dibuang dari senarai', ['orgs']).then(function (ok) { if (ok) closeModal(); });
+    });
+}
+
+// ---------- Tetapan: Template WhatsApp ----------
+function sampleProject() {
+  var o = D.orgs.filter(function (x) { return !x.archived_at; })[0];
+  if (!o) return null;
+  return projectsOf(o.id)[0] || { id: '', org_id: o.id, fasa: 0, pic_dalaman: '' };
+}
+function waPreviewText(k, body, links) {
+  var p = sampleProject(); if (!p) return 'Tambah satu surau / masjid untuk melihat pratonton.';
+  return SURAU.waText(body, waCtx(p, mainContact(p.org_id), links));
+}
+function waSettings() {
+  var L = waLinks(), k = S.waPv || 0, p = sampleProject(), o = p && orgOf(p.org_id);
+  return '<form class="card" data-form="watpl"><div class="card-h"><div><h2>Template WhatsApp</h2><div class="sub">Tag: {PIC} {Pemilik} {Nama} {Kawasan} {JumlahConfirm} {LinkKK} {LinkVideo} {LinkPoster}. Baris yang ada pautan kosong dibuang daripada mesej.</div></div></div>' +
+    '<div class="row"><div style="flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:12px">' +
+    [0, 1, 2, 3, 4].map(function (i) { return F('Fasa ' + i + ' · ' + SURAU.PHASE_LABEL[i], ta('tpl_' + i, waTemplate(i), 7, 'data-wa-tpl="' + i + '"')); }).join('') + '</div>' +
+    '<aside style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px"><h3 style="margin:0">Pautan media</h3>' +
+    F('Kertas kerja', inp('link_kk', L.link_kk, 'type="url" placeholder="https://…" data-wa-link')) + F('Video testimoni', inp('link_video', L.link_video, 'type="url" placeholder="https://…" data-wa-link')) + F('Poster', inp('link_poster', L.link_poster, 'type="url" placeholder="https://…" data-wa-link')) +
+    '<div><div class="kc-l">Pratonton · <span data-wa-pv-label>Fasa ' + k + '</span></div><div class="sub">' + h(o ? o.name : 'Tiada surau / masjid') + '</div></div><pre class="wa-preview" data-wa-preview>' + h(waPreviewText(k, waTemplate(k), L)) + '</pre></aside></div>' +
+    '<div class="mfoot"><button type="submit" class="btn black">Simpan template</button></div></form>';
+}
+function paintWaPreview(form, k) {
+  if (k != null) S.waPv = k; k = S.waPv || 0;
+  var body = $('[name="tpl_' + k + '"]', form).value, links = { link_kk: $('[name=link_kk]', form).value.trim(), link_video: $('[name=link_video]', form).value.trim(), link_poster: $('[name=link_poster]', form).value.trim() };
+  $('[data-wa-preview]', form).textContent = waPreviewText(k, body, links);
+  $('[data-wa-pv-label]', form).textContent = 'Fasa ' + k;
+}
+
+// ---------- peristiwa ----------
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-act="org-archive"],[data-act="org-restore"]'); if (!t) return;
+  var o = orgOf(t.dataset.id); if (!o) return;
+  if (t.dataset.act === 'org-archive') mArchive(o);
+  else run(function () { return upd('orgs', o.id, { archived_at: null, archive_reason: null }); }, 'Dipulihkan ke senarai', ['orgs']);
+});
+document.addEventListener('change', function (e) {
+  var t = e.target; if (!t.closest || !t.closest('#modal-root')) return;
+  if (t.name === 'project_id' || t.dataset.dep === 'org') { var box = $('#modal-root [data-fu-box]'), ps = $('#modal-root [name=project_id]'); if (box) box.innerHTML = followupBox(ps ? ps.value : ''); }
+});
+function waFormEvent(e) {
+  var t = e.target, form = t.closest && t.closest('form[data-form="watpl"]'); if (!form) return;
+  if (t.dataset.waTpl != null) paintWaPreview(form, Number(t.dataset.waTpl));
+  else if (t.hasAttribute('data-wa-link')) paintWaPreview(form);
+}
+document.addEventListener('input', waFormEvent);
+document.addEventListener('focusin', waFormEvent);
+document.addEventListener('submit', function (e) {
+  var form = e.target; if (form.dataset.form !== 'watpl') return;
+  var f = formObj(form);
+  run(async function () {
+    var u = await sb.auth.getUser(), me = u && u.data && u.data.user && u.data.user.id;
+    var own = function (r) { if (me) r.owner_id = me; return r; };
+    var rows = [0, 1, 2, 3, 4].map(function (k) { return own({ fasa: k, body: f['tpl_' + k] || SURAU.DEFAULT_TEMPLATES[k] }); });
+    var r1 = await sb.from('wa_templates').upsert(rows, { onConflict: 'owner_id,fasa' }); if (r1.error) throw r1.error;
+    var r2 = await sb.from('app_settings').upsert([own({ link_kk: f.link_kk || null, link_video: f.link_video || null, link_poster: f.link_poster || null })], { onConflict: 'owner_id' }); if (r2.error) throw r2.error;
+  }, 'Template WhatsApp disimpan', ['wa_templates', 'app_settings']).finally(unbusy);
+});
