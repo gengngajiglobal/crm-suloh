@@ -483,12 +483,15 @@ function orgOptions() { return sortBy(D.orgs, 'name').map(function (o) { return 
 function projOptions(orgId) { return sortBy(D.projects.filter(function (p) { return !orgId || p.org_id === orgId; }), 'title').map(function (p) { return [p.id, (orgId ? '' : orgName(p.org_id) + ' · ') + p.title + ' (' + p.status + ')']; }); }
 
 function mOrg(o) {
-  modal(o ? 'Edit surau / masjid' : 'Surau / Masjid baharu', '<div class="fgrid">' + F('Nama *', inp('name', o && o.name, 'required'), true) + F('Kawasan', kawasanInput('category', o ? o.category : '')) + F('Alamat', inp('address', o && o.address)) + F('Catatan', ta('notes', o && o.notes, 3), true) + '</div>' +
+  modal(o ? 'Edit surau / masjid' : 'Surau / Masjid baharu', '<div class="fgrid">' + F('Nama *', inp('name', o && o.name, 'required'), true) + F('Kawasan', kawasanInput('category', o ? o.category : '')) + F('Alamat', inp('address', o && o.address)) + F('Catatan', ta('notes', o && o.notes, 3), true) +
+    (o ? '' : F('Nama PIC', inp('pic_name', '', 'placeholder="cth: Ustaz Ahmad (Imam)"'), true) + F('No. telefon', inp('pic_phone', '', 'type="tel" placeholder="01X-XXX XXXX"')) + F('E-mel', inp('pic_email', '', 'type="email"'))) + '</div>' +
     (o ? '' : '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="with_project" checked style="width:18px;height:18px;accent-color:var(--accent)"> Cipta projek pertama sekali ("SuLOh ' + new Date().getFullYear() + '")</label>'), 'Simpan',
     function (f) { return run(async function () {
       var row = cleanObj({ name: f.name, category: f.category || 'Lain-Lain', address: f.address, notes: f.notes });
       if (o) await upd('orgs', o.id, row);
-      else { var r = await ins('orgs', [row]); S.newId = r[0].id; if (f.with_project) await ins('projects', [{ org_id: r[0].id, title: 'SuLOh ' + new Date().getFullYear(), next_followup: addDays(today(), 3), next_action: 'Hubungi PIC' }]); }
+      else { var r = await ins('orgs', [row]); S.newId = r[0].id;
+        if (f.pic_name || f.pic_phone || f.pic_email) await ins('contacts', [cleanObj({ org_id: r[0].id, full_name: f.pic_name || 'PIC ' + f.name, phone: f.pic_phone, email: f.pic_email })]);
+        if (f.with_project) await ins('projects', [{ org_id: r[0].id, title: 'SuLOh ' + new Date().getFullYear(), next_followup: addDays(today(), 3), next_action: 'Hubungi PIC' }]); }
     }, 'Disimpan').then(function (ok) { if (ok) { closeModal(); if (!o && S.newId) go('org', S.newId); } }); },
     o ? { extra: '<button type="button" class="btn" style="margin-right:auto" data-act="del-org" data-id="' + o.id + '">Padam</button>' } : null);
 }
