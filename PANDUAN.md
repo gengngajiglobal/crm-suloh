@@ -2,7 +2,7 @@
 
 CRM untuk kerja outreach SuLOh ke surau dan masjid. Ia fork daripada Outreach PRM, jadi susunan skrin dan cara guna sama dengan PRM, ditambah beberapa ciri khusus surau (fasa follow-up, template WhatsApp, buang dari senarai).
 
-- Website: https://gengngajiglobal.github.io/crm-suloh/ (aktif selepas GitHub Pages dihidupkan, lihat bahagian 6)
+- Website: https://gengngajiglobal.github.io/crm-suloh/
 - Data: Supabase projek "Suloh CRM", rantau Frankfurt (eu-central-1)
 - Versi lama (Apps Script + Google Sheet) disimpan dalam folder `apps-script-lama/` sebagai arkib
 
@@ -111,9 +111,9 @@ Folder `tools/data` tak masuk Git (gitignored) sebab ada nombor telefon. Import 
 
 ## 6. Penyelenggaraan
 
-### Hidupkan GitHub Pages
+### Tetapan GitHub Pages
 
-Selepas branch di-merge ke `main`: repo **Settings → Pages** → Source: **Deploy from a branch** → **main** / **/(root)** → **Save**. Tunggu 1 hingga 2 minit.
+Pages dah aktif: repo **Settings → Pages** → Source: **Deploy from a branch** → **main** / **/(root)**. Jangan tukar tetapan ini, nanti website tak dikemas kini.
 
 ### Kemas kini website
 
