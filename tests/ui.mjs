@@ -1,0 +1,152 @@
+// Ujian UI (Playwright) atas tests/harness.html dengan klien Supabase palsu. Cetak OK atau GAGAL (exit 1).
+// SHOTS=<dir> node tests/ui.mjs  → simpan tangkapan skrin dashboard & halaman projek ke <dir>.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const fail = [];
+const check = (ok, msg) => { if (!ok) fail.push(msg); };
+
+// harness.html mesti muat skrip aplikasi yang sama (dan urutan sama) seperti index.html
+const appScripts = (html) => [...html.matchAll(/<script src="(?:\.\.\/)?([\w-]+\.js)\?v=/g)].map((m) => m[1]).filter((n) => n !== 'config.js');
+const idx = appScripts(readFileSync(join(root, 'index.html'), 'utf8')), har = appScripts(readFileSync(join(root, 'tests/harness.html'), 'utf8'));
+check(JSON.stringify(idx) === JSON.stringify(har), `skrip harness (${har}) tidak sama dengan index.html (${idx})`);
+
+const port = await new Promise((res) => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
+const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
+const base = `http://127.0.0.1:${port}/tests/harness.html`;
+let browser;
+try {
+  for (let i = 0; i < 50; i++) { try { if ((await fetch(base)).ok) break; } catch (e) {} await new Promise((r) => setTimeout(r, 100)); }
+  browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1 });
+  await page.route('**/*', (r) => (r.request().url().startsWith(`http://127.0.0.1:${port}/`) ? r.continue() : r.abort()));
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/i.test(m.text())) errors.push(m.text()); });
+  page.on('dialog', (d) => d.accept());
+  const main = () => page.locator('#main').innerText();
+  const nav = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(150); };
+  const settle = () => page.waitForTimeout(300);
+
+  await page.goto(base + '#/dashboard');
+  await page.waitForSelector('#app:not([hidden]) .kcards', { timeout: 10000 });
+
+  // (1) Dashboard tidak papar surau dibuang (worklist, hari ini, KPI)
+  let t = await main();
+  check(!t.includes('Masjid Dibuang'), '(1) dashboard memaparkan "Masjid Dibuang"');
+  check(!t.includes('Tugasan Masjid Dibuang'), '(1) tugasan surau dibuang muncul di dashboard');
+  check(t.includes('Surau Aktif Zul'), '(1) dashboard tidak papar follow-up "Surau Aktif Zul"');
+  const kOrgs = await page.locator('.kc.k-black .kc-v').innerText();
+  check(kOrgs.trim() === '2', `(1) KPI jumlah surau = ${kOrgs} (jangka 2, surau dibuang dikecualikan)`);
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'ui-dashboard.png'), fullPage: false });
+  await nav('#/tasks'); t = await main();
+  check(!t.includes('Tugasan Masjid Dibuang'), '(1) Tindakan memaparkan tugasan surau dibuang');
+  await nav('#/calendar'); await page.click('[data-tab="ctab:agenda"]'); t = await main();
+  check(!t.includes('Masjid Dibuang'), '(1) Kalendar/agenda memaparkan surau dibuang');
+  check(t.includes('Surau Aktif Zul'), '(1) agenda tiada follow-up Surau Aktif Zul');
+
+  // (6) Tiada butang AI
+  await nav('#/inbox');
+  const aiVisible = async () => page.locator('button:visible', { hasText: /dengan AI|Simpan & susun|Simpan &amp; susun/ }).count();
+  check((await aiVisible()) === 0, '(6) butang AI kelihatan di Peti Conteng');
+  check((await page.locator('button:visible', { hasText: 'Susun sendiri' }).count()) > 0, '(6) "Susun sendiri" hilang');
+  await page.click('.topbar [data-act="conteng"]'); await page.waitForSelector('#modal-root .modal');
+  check((await aiVisible()) === 0, '(6) butang AI kelihatan dalam modal Conteng');
+  await page.click('#modal-root [data-close]');
+  await nav('#/settings'); await page.click('[data-tab="stab:data"]'); t = await main();
+  check(!/Susun dengan AI/.test(t), '(6) bahagian "Susun dengan AI" kelihatan di Tetapan');
+
+  // (2) Pipeline + penapis PIC dalaman
+  await nav('#/pipeline'); await page.click('[data-tab="ptab:list"]'); await settle();
+  t = await main();
+  check(t.includes('Surau Firdaus') && t.includes('Surau Aktif Zul'), '(2) senarai projek tanpa penapis tidak lengkap');
+  check(!t.includes('Masjid Dibuang'), '(2) pipeline memaparkan surau dibuang');
+  await page.selectOption('[data-f="ppic"]', 'Zul'); await settle();
+  t = await main();
+  check(t.includes('Surau Aktif Zul') && !t.includes('Surau Firdaus'), '(2) penapis PIC Zul (senarai) salah');
+  await page.click('[data-tab="ptab:board"]'); await settle(); t = await main();
+  check(t.includes('Surau Aktif Zul') && !t.includes('Surau Firdaus'), '(2) penapis PIC Zul (papan) salah');
+  check(await page.locator('[data-f="ppic"] option', { hasText: 'Firdaus' }).count() === 1, '(2) pilihan PIC Firdaus tiada');
+  await page.selectOption('[data-f="ppic"]', ''); await settle();
+
+  // (3) Halaman projek: badge fasa + WhatsApp bertemplat
+  await nav('#/project/p-a'); await settle();
+  t = await main();
+  check(t.includes('Fasa 2 · Hari ke-7'), '(3) badge "Fasa 2 · Hari ke-7" tiada');
+  const waBtn = page.locator('#main a[href^="https://wa.me/"]', { hasText: 'WhatsApp fasa 2' });
+  check((await waBtn.count()) === 1, '(3) butang "WhatsApp fasa 2" tiada');
+  const waText = async () => { const href = await waBtn.first().getAttribute('href'); return decodeURIComponent(href.split('?text=')[1] || ''); };
+  if (await waBtn.count()) {
+    check((await waBtn.first().getAttribute('href')).startsWith('https://wa.me/60123456789?text='), '(3) nombor wa.me salah');
+    const msg = await waText();
+    check(msg.includes('Ust Ahmad') && msg.includes('Surau Aktif Zul'), '(3) mesej tiada PIC / nama surau');
+    check(!msg.includes('{LinkVideo}') && !msg.includes('Video testimoni:'), '(3) baris video kekal tanpa pautan: ' + msg);
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'ui-projek.png'), fullPage: false });
+    await page.evaluate(() => { window.__MOCK.app_settings.push({ owner_id: 'u1', link_kk: '', link_video: 'https://v.example/t', link_poster: '' }); return window.PRM_RELOAD(); });
+    await settle();
+    check((await waText()).includes('Video testimoni: https://v.example/t'), '(3) pautan video tidak dimasukkan bila ada');
+  }
+
+  // (4) Log dengan follow-up → fasa 3
+  await page.click('#main [data-act="log"]'); await page.waitForSelector('#modal-root .modal');
+  const cb = page.locator('#modal-root input[name="as_followup"]');
+  check((await cb.count()) === 1 && (await cb.isChecked()), '(4) kotak "Rekod sebagai follow-up" tiada / tidak ditanda');
+  check((await page.locator('#modal-root').innerText()).includes('Rekod sebagai follow-up Hari ke-7'), '(4) label follow-up salah');
+  await page.fill('#modal-root [name="summary"]', 'WhatsApp fasa 2 dihantar');
+  await page.click('#modal-root [type="submit"]');
+  await page.waitForFunction(() => !document.querySelector('#modal-root .modal'), null, { timeout: 5000 }).catch(() => fail.push('(4) modal log tidak tertutup'));
+  const pa = await page.evaluate(() => window.__MOCK.projects.find((p) => p.id === 'p-a'));
+  check(pa.fasa === 3, `(4) fasa selepas log = ${pa.fasa} (jangka 3)`);
+  check(pa.next_action === 'Follow-up Hari ke-14', `(4) next_action = ${pa.next_action}`);
+  check(pa.next_followup > new Date().toISOString().slice(0, 10), `(4) next_followup tidak ke hadapan: ${pa.next_followup}`);
+  check((await page.locator('#main').innerText()).includes('Fasa 3 · Hari ke-14'), '(4) badge tidak dikemas kini ke fasa 3');
+
+  // (5) Buang / Pulihkan
+  await nav('#/org/org-a'); await settle();
+  await page.click('#main [data-act="org-archive"]'); await page.waitForSelector('#modal-root .modal');
+  await page.selectOption('#modal-root [name="archive_reason"]', 'Nombor tidak sah');
+  await page.click('#modal-root [type="submit"]');
+  await page.waitForFunction(() => !document.querySelector('#modal-root .modal'), null, { timeout: 5000 }).catch(() => fail.push('(5) modal buang tidak tertutup'));
+  const oa = await page.evaluate(() => window.__MOCK.orgs.find((o) => o.id === 'org-a'));
+  check(!!oa.archived_at && oa.archive_reason === 'Nombor tidak sah', '(5) archived_at/archive_reason tidak disimpan');
+  check((await main()).includes('Dibuang dari senarai'), '(5) banner dibuang tiada pada halaman surau');
+  await nav('#/orgs'); await settle(); t = await main();
+  check(!t.includes('Surau Aktif Zul') && t.includes('Surau Firdaus'), '(5) senarai lalai masih papar surau dibuang');
+  await page.click('[data-pf="oarch:dibuang"]'); await settle(); t = await main();
+  check(t.includes('Surau Aktif Zul') && t.includes('Masjid Dibuang') && !t.includes('Surau Firdaus'), '(5) penapis Dibuang salah');
+  await nav('#/dashboard'); await settle();
+  check(!(await main()).includes('Surau Aktif Zul'), '(5) surau dibuang masih di dashboard');
+  await nav('#/org/org-a'); await settle();
+  await page.click('#main [data-act="org-restore"]'); await settle();
+  const ob = await page.evaluate(() => window.__MOCK.orgs.find((o) => o.id === 'org-a'));
+  check(!ob.archived_at && !ob.archive_reason, '(5) Pulihkan tidak mengosongkan medan arkib');
+  await nav('#/orgs'); await page.click('[data-pf="oarch:"]'); await settle(); t = await main();
+  check(t.includes('Surau Aktif Zul'), '(5) surau dipulihkan tidak kembali ke senarai');
+
+  // (7) Kawasan dari data
+  const kaw = await page.locator('[data-f="ocat"] option').allInnerTexts();
+  check(JSON.stringify(kaw) === JSON.stringify(['Semua kawasan', 'Gombak', 'Klang', 'Petaling']), '(7) pilihan kawasan bukan dari data: ' + kaw);
+
+  // (8) Tetapan: Template WhatsApp disimpan ke wa_templates & app_settings
+  await nav('#/settings'); await page.click('[data-tab="stab:wa"]'); await settle();
+  check((await page.locator('#main textarea[name^="tpl_"]').count()) === 5, '(8) 5 kotak template tiada');
+  await page.fill('#main textarea[name="tpl_0"]', 'Salam {PIC} dari {Nama}. KK: {LinkKK}');
+  await page.fill('#main [name="link_kk"]', 'https://kk.example/a');
+  check((await page.locator('#main [data-wa-preview]').innerText()).includes('KK: https://kk.example/a'), '(8) pratonton tidak dikemas kini');
+  await page.click('#main form[data-form="watpl"] [type="submit"]'); await page.waitForTimeout(500);
+  const st = await page.evaluate(() => ({ w: window.__MOCK.wa_templates.map((x) => [x.fasa, x.body]), a: window.__MOCK.app_settings }));
+  check(st.w.length === 5 && st.w.some((x) => x[0] === 0 && x[1].startsWith('Salam {PIC}')), '(8) wa_templates tidak disimpan: ' + JSON.stringify(st.w).slice(0, 200));
+  check(st.a.length === 1 && st.a[0].link_kk === 'https://kk.example/a', '(8) app_settings tidak diupsert: ' + JSON.stringify(st.a));
+
+  if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
+} catch (e) { fail.push(String(e && e.stack || e)); }
+finally { if (browser) await browser.close(); server.kill(); }
+if (fail.length) { console.error('GAGAL:\n' + fail.join('\n')); process.exit(1); }
+console.log('OK');
