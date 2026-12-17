@@ -178,13 +178,22 @@ try {
   const nRows = await todayCard.locator('ol.today > li:not(.today-more)').count();
   check(nRows === 15, `(12) dashboard Hari ini papar ${nRows} baris (jangka 15)`);
   const more = todayCard.locator('[data-more-late]');
-  check((await more.count()) === 1 && (await more.getAttribute('href')) === '#/tasks', '(12) pautan "+N lagi" ke #/tasks tiada');
+  check((await more.count()) === 1 && (await more.getAttribute('href')) === '#/pipeline', '(12) pautan "+N lagi" (fallback #/pipeline) tiada');
   if (await more.count()) { const mt = (await more.innerText()).trim(), mn = +(mt.match(/^\+(\d+) lagi follow-up lewat$/) || [])[1]; check(mn >= 5, '(12) teks pautan salah: ' + mt); }
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'ui-dashboard-lewat.png'), fullPage: true });
   await nav('#/calendar'); await page.click('[data-tab="ctab:agenda"]'); await settle();
   const aday = page.locator('#main section.aday').first();
   check((await aday.locator('a.aitem:not(.amore)').count()) === 15, '(12) agenda hari ini tidak dihadkan kepada 15');
-  check((await aday.locator('a.amore[href="#/tasks"]').count()) === 1, '(12) agenda hari ini tiada pautan "+N lagi"');
+  check((await aday.locator('a.amore[data-more-late]').count()) === 1, '(12) agenda hari ini tiada pautan "+N lagi"');
+  // Klik pautan → Pipeline · Semua projek ikut tarikh: projek lewat yang tersembunyi (Surau Lewat 19) kelihatan
+  await page.evaluate(() => { S.f.ptab = 'board'; S.f.lsort = 'value'; S.f.ldir = -1; S.f.lst = 'Reject'; });
+  await aday.locator('a.amore[data-more-late]').click(); await settle();
+  check(await page.evaluate(() => location.hash) === '#/pipeline', '(12) pautan "+N lagi" tidak ke #/pipeline');
+  check((await page.locator('[data-tab="ptab:list"][aria-selected="true"]').count()) === 1, '(12) Pipeline tidak dibuka pada tab Semua projek');
+  t = await main();
+  check(t.includes('Surau Lewat 19'), '(12) projek lewat tersembunyi tiada dalam Pipeline · Semua projek');
+  const firstRow = await page.locator('#main table tbody tr').first().innerText();
+  check(/Surau Lewat/.test(firstRow), '(12) senarai tidak disusun ikut tarikh follow-up (lewat di atas): ' + firstRow.slice(0, 80));
 
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }

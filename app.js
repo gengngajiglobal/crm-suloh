@@ -640,6 +640,8 @@ function confirmDel(what, fn) { if (window.confirm('Padam ' + what + '? Tindakan
 // ---------- peristiwa ----------
 document.addEventListener('click', function (e) {
   if (e.target.closest('[data-theme-toggle]')) { toggleTheme(); return; }
+  // "+N lagi follow-up lewat" (Dashboard / agenda) → Pipeline · Semua projek, disusun ikut tarikh follow-up
+  if (e.target.closest('[data-more-late]')) { e.preventDefault(); S.f.ptab = 'list'; S.f.lsort = 'date'; S.f.ldir = 1; S.f.lst = ''; S.f.lq = ''; if (location.hash === '#/pipeline') render(); else go('pipeline'); return; }
   var t = e.target.closest('[data-go],[data-href],[data-act],[data-ppr],[data-dstatus],[data-toggle],[data-cal],[data-ms],[data-close],[data-close-bg],[data-task-edit],[data-doc-edit],[data-contact-edit],[data-inbox-meeting],[data-inbox-copy],[data-inbox-done],[data-inbox-del],[data-task-done],[data-stage],[data-crange]');
   if (!t) return;
   if (t.hasAttribute('data-close-bg') && e.target !== t) return;

@@ -81,6 +81,7 @@ export function buildImportSql(surauRows, logRows, ownerId, cap) {
     act = NEXT_ACTION_FIX[act] || act;
     main.push('insert into public.projects (owner_id, org_id, title, program, status, priority, next_followup, next_action, program_date, reject_reason, last_activity, legacy_id, fasa, pic_dalaman, created_at) select ' + O + ', o.id, ' + lit('SuLOh') + ', ' + lit('Suloh') + ', ' + lit(mp.status) + ', ' + lit(mp.priority) + ', ' + dt(parseDate(r.FollowUp)) + ', ' + nul(act) + ', ' + dt(parseDate(r.TarikhProgram)) + ', ' + nul(rej) + ', ' + fallback + ', ' + L + ', ' + fasa + ', ' + nul(s(r.Pemilik)) + ', ' + created + ' from public.orgs o where o.legacy_id = ' + L + ' and not exists (select 1 from public.projects where legacy_id = ' + L + ');');
     // Trigger interactions_activity menetapkan last_activity = now() bagi setiap log yang diimport; pulihkan tarikh sebenar.
+    // updated_at tidak boleh ditetapkan di sini: trigger projects_touch (touch_updated_at, BEFORE UPDATE) menimpanya dengan now().
     fin.push('update public.projects set last_activity = coalesce(greatest(' + (upd ? ts(upd) : 'null::timestamptz') + ', (select max(i.happened_at) from public.interactions i where i.project_id = projects.id)), ' + fallback + ') where legacy_id = ' + L + ';');
     if (s(r.PIC) || s(r.NoTel)) {
       const nm = lit(s(r.PIC) || 'PIC'), ph = s(r.NoTel);

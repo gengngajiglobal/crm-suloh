@@ -135,7 +135,7 @@ var TODAY_MAX = 15;
 function moreLateLink(rest, cls) {
   if (!rest.length) return '';
   var allLate = rest.every(function (a) { return a.late > 0 || a.late === true; });
-  return '<a class="' + cls + '" href="#/tasks" data-more-late>+' + rest.length + ' lagi ' + (allLate ? 'follow-up lewat' : 'tindakan &amp; follow-up') + '</a>';
+  return '<a class="' + cls + '" href="#/pipeline" data-more-late>+' + rest.length + ' lagi ' + (allLate ? 'follow-up lewat' : 'tindakan &amp; follow-up') + '</a>';
 }
 function todayList(A) {
   if (!A.length) return '<div class="empty">Tiada meeting, tindakan atau follow-up hari ini</div>';
