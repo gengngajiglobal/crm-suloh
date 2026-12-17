@@ -195,6 +195,21 @@ try {
   const firstRow = await page.locator('#main table tbody tr').first().innerText();
   check(/Surau Lewat/.test(firstRow), '(12) senarai tidak disusun ikut tarikh follow-up (lewat di atas): ' + firstRow.slice(0, 80));
 
+  // (13) Surau baharu: medan PIC (nama, telefon, e-mel) cipta kenalan sekali
+  await nav('#/orgs'); await page.click('[data-act="new-org"]'); await page.waitForSelector('#modal-root .modal');
+  await page.fill('#modal-root [name="name"]', 'Surau Ujian PIC');
+  check((await page.locator('#modal-root [name="pic_phone"]').count()) === 1 && (await page.locator('#modal-root [name="pic_email"]').count()) === 1, '(13) borang surau baharu tiada medan telefon / e-mel');
+  await page.fill('#modal-root [name="pic_phone"]', '012-000 0000');
+  await page.fill('#modal-root [name="pic_email"]', 'pic@contoh.my');
+  await page.click('#modal-root [type="submit"]'); await settle();
+  const nc = await page.evaluate(() => { const o = window.__MOCK.orgs.find((x) => x.name === 'Surau Ujian PIC'); return o && window.__MOCK.contacts.filter((c) => c.org_id === o.id); });
+  check(nc && nc.length === 1 && nc[0].phone === '012-000 0000' && nc[0].email === 'pic@contoh.my' && nc[0].full_name === 'PIC Surau Ujian PIC', '(13) kenalan PIC tidak dicipta betul: ' + JSON.stringify(nc));
+  await nav('#/orgs'); await page.click('[data-act="new-org"]'); await page.waitForSelector('#modal-root .modal');
+  await page.fill('#modal-root [name="name"]', 'Surau Tanpa PIC');
+  await page.click('#modal-root [type="submit"]'); await settle();
+  const nc2 = await page.evaluate(() => { const o = window.__MOCK.orgs.find((x) => x.name === 'Surau Tanpa PIC'); return o && window.__MOCK.contacts.filter((c) => c.org_id === o.id).length; });
+  check(nc2 === 0, '(13) kenalan kosong dicipta bila medan PIC kosong');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }
