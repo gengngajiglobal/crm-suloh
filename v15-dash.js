@@ -130,13 +130,21 @@ function todayItems() {
   return A.sort(function (a, b) { if ((a.late > 0) !== (b.late > 0)) return a.late > 0 ? -1 : 1; if (a.late !== b.late) return b.late - a.late; if (!a.time) return b.time ? 1 : 0; if (!b.time) return -1; return a.time.localeCompare(b.time); });
 }
 var KIC = { meet: IC.people, task: IC.task, fu: IC.phone, prog: IC.flag };
+var TODAY_MAX = 15;
+/** Pautan "+N lagi …" bila senarai hari ini dipotong. rest = item yang tidak dipaparkan. */
+function moreLateLink(rest, cls) {
+  if (!rest.length) return '';
+  var allLate = rest.every(function (a) { return a.late > 0 || a.late === true; });
+  return '<a class="' + cls + '" href="#/tasks" data-more-late>+' + rest.length + ' lagi ' + (allLate ? 'follow-up lewat' : 'tindakan &amp; follow-up') + '</a>';
+}
 function todayList(A) {
   if (!A.length) return '<div class="empty">Tiada meeting, tindakan atau follow-up hari ini</div>';
+  var rest = A.slice(TODAY_MAX); A = A.slice(0, TODAY_MAX);
   return '<ol class="today">' + A.map(function (a) {
     return '<li><span class="tt">' + (a.late > 0 ? '<span class="late-t">Lewat</span>' : (a.time || 'Sepanjang hari')) + '</span><span class="ki k-' + a.kind + '">' + KIC[a.kind] + '</span><span style="flex:1;min-width:0">' +
       (a.href ? '<a href="' + a.href + '" class="ti">' + h(a.title) + '</a>' : '<span class="ti">' + h(a.title) + '</span>') + '<span class="ts">' + h(a.sub) + (a.late > 0 ? ' · ' + a.late + ' hari lewat' : '') + '</span></span>' +
       (a.prio ? pB(a.prio) : '') + (a.kind === 'task' ? '<button type="button" class="tick" data-tdone="' + a.id + '" aria-label="Tanda selesai: ' + h(a.title) + '">' + IC.task + '</button>' : '') + '</li>';
-  }).join('') + '</ol>';
+  }).join('') + (rest.length ? '<li class="today-more">' + moreLateLink(rest, 'lnk') + '</li>' : '') + '</ol>';
 }
 
 // ---------- Dashboard ----------
@@ -166,6 +174,16 @@ function vDash() {
 }
 
 // ---------- Laporan ----------
+var KAWASAN_TOP = 10;
+/** Kawasan yang ada ≥1 surau aktif (tidak dibuang), ikut bilangan menurun; 10 teratas + satu baris "Lain-lain (N kawasan)". */
+function kawasanRows() {
+  var by = {};
+  D.orgs.forEach(function (o) { if (o.archived_at) return; var k = o.category || 'Lain-Lain'; (by[k] = by[k] || []).push(o.id); });
+  var rows = Object.keys(by).map(function (k) { return { label: k, ids: by[k] }; }).sort(function (a, b) { return b.ids.length - a.ids.length || a.label.localeCompare(b.label); });
+  if (rows.length <= KAWASAN_TOP + 1) return rows;
+  var rest = rows.slice(KAWASAN_TOP);
+  return rows.slice(0, KAWASAN_TOP).concat([{ label: 'Lain-lain (' + rest.length + ' kawasan)', ids: [].concat.apply([], rest.map(function (r) { return r.ids; })), rest: true }]);
+}
 function periodOf(kind, off) {
   var n = new Date(), y = n.getFullYear(), m = n.getMonth(), a, b, label, months;
   if (kind === 'q') { var q = Math.floor(m / 3) + off, yy = y + Math.floor(q / 4); q = ((q % 4) + 4) % 4; a = new Date(yy, q * 3, 1); b = new Date(yy, q * 3 + 3, 0); label = 'Suku ' + (q + 1) + ' ' + yy; months = 3; }
@@ -197,7 +215,7 @@ function vReport() {
     '<div class="row"><section class="card" style="flex:1 1 360px"><h2>Sebab ditolak · ' + h(P.label) + '</h2>' + (rk.length ? rk.map(function (k) { return bar(k, reasons[k], rmax, 'var(--red)'); }).join('') : '<div class="empty">Tiada reject dalam tempoh ini</div>') + '</section>' +
     '<section class="card" style="flex:1 1 360px"><h2>Taburan status <span class="tag">semasa</span></h2>' + stc.map(function (x) { return bar(x[0], x[1], smax, DOT[x[0]]); }).join('') + '</section></div>' +
     '<section class="card"><h2>Prestasi ikut kawasan · ' + h(P.label) + '</h2><div class="scroll"><table class="tbl"><thead><tr><th>Kawasan</th><th>Surau / Masjid</th><th>Confirm</th><th>Reject</th><th>Kadar confirm</th><th style="text-align:right">RM dikunci</th></tr></thead><tbody>' +
-    M.kategori.map(function (k) { var ids = D.orgs.filter(function (o) { return o.category === k; }).map(function (o) { return o.id; }), w = cur.won.filter(function (p) { return ids.indexOf(p.org_id) >= 0; }), l = cur.lost.filter(function (p) { return ids.indexOf(p.org_id) >= 0; });
-      return '<tr><td><b>' + h(k) + '</b></td><td class="mono">' + ids.length + '</td><td class="mono" style="color:var(--green)">' + w.length + '</td><td class="mono" style="color:var(--red)">' + l.length + '</td><td class="mono">' + (w.length + l.length ? Math.round(w.length / (w.length + l.length) * 100) : 0) + '%</td><td class="mono" style="text-align:right">' + rm(sumRM(w)) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
+    kawasanRows().map(function (r) { var ids = r.ids, w = cur.won.filter(function (p) { return ids.indexOf(p.org_id) >= 0; }), l = cur.lost.filter(function (p) { return ids.indexOf(p.org_id) >= 0; });
+      return '<tr' + (r.rest ? ' class="krest"' : '') + '><td>' + (r.rest ? h(r.label) : '<b>' + h(r.label) + '</b>') + '</td><td class="mono">' + ids.length + '</td><td class="mono" style="color:var(--green)">' + w.length + '</td><td class="mono" style="color:var(--red)">' + l.length + '</td><td class="mono">' + (w.length + l.length ? Math.round(w.length / (w.length + l.length) * 100) : 0) + '%</td><td class="mono" style="text-align:right">' + rm(sumRM(w)) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
     '<section class="card"><h2>Senyap lebih 30 hari <span class="tag">semasa</span> <span class="sub">' + silent.length + ' projek perlu dihubungi semula</span></h2>' + (silent.length ? silent.slice(0, 30).map(function (p) { return '<a class="listrow" href="#/org/' + p.org_id + '?p=' + p.id + '" style="text-decoration:none;color:var(--ink)"><span style="flex:1"><b>' + h(orgName(p.org_id)) + '</b> <span class="sub">' + h(p.title) + '</span></span>' + sB(p.status) + '<span class="mono sub">' + daysSince(p.last_activity) + ' hari</span></a>'; }).join('') : '<div class="empty">Tiada</div>') + '</section>';
 }

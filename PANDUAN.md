@@ -29,7 +29,7 @@ Manager cipta akaun di Supabase: **Authentication → Users → Add user**, tand
 | Kalendar | Meeting, follow-up, tindakan dan tarikh program |
 | Tindakan | Tindakan susulan: lewat, 7 hari, kemudian |
 | Dokumen | Kertas kerja dan dokumen lain, dengan status dan pautan |
-| Tetapan | Template WhatsApp dan pautan media. Ada juga import CSV dari Google Sheets lama |
+| Tetapan | Template WhatsApp, pautan media, rupa dan sasaran bulanan. Tiada import di sini (lihat bahagian 5, Import) |
 | Laporan | Ringkasan pipeline |
 
 Di telefon, bar bawah ada jalan pintas untuk Conteng, Nota meeting dan Log perbualan.
@@ -99,13 +99,13 @@ Untuk lihat yang dibuang, pada skrin **Surau / Masjid** pilih penapis **Dibuang*
 
 Penapis **PIC dalaman** di skrin Surau / Masjid hanya label (Zul atau Firdaus) untuk tahu siapa pegang surau itu. Ia tak mengawal siapa boleh nampak apa.
 
-## 5. Pindah data dari sistem lama
+## 5. Import: pindah data dari sistem lama
 
-Dibuat sekali oleh team teknikal, bukan oleh pengguna biasa.
+Dibuat sekali oleh team teknikal, bukan oleh pengguna biasa. Ini satu-satunya cara import data surau. Skrin **Tetapan → Data** tiada butang import; kod import CSV lama PRM (`import.js`, DB_Agensi / DB_Log / DB_Proposal) tidak dipakai untuk data surau.
 
 1. Eksport DB_Surau dan DB_Log dari Google Sheet lama.
 2. Jalankan `node tools/build-import.mjs <owner-uuid>`. Ia jana fail `tools/data/import-NNN.sql`.
-3. Jalankan fail SQL itu dalam Supabase (SQL Editor).
+3. Jalankan fail SQL itu dalam Supabase (SQL Editor), ikut urutan nombor (001, 002, …). Fail terakhir membetulkan tarikh "aktiviti terakhir" setiap projek, jadi jangan langkau.
 
 Folder `tools/data` tak masuk Git (gitignored) sebab ada nombor telefon. Import boleh dijalankan semula tanpa risiko rekod berganda. Selepas import, Google Sheet jadi arkib sahaja; jangan kemas kini di situ lagi.
 

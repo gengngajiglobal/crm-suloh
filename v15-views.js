@@ -154,7 +154,7 @@ function agenda() {
     var L = days[d].sort(function (a, b) { if (!!a.late !== !!b.late) return a.late ? -1 : 1; return String(a.time).localeCompare(String(b.time)); }), p = d.split('-'), dd = new Date(+p[0], +p[1] - 1, +p[2]);
     var cnt = function (k) { return L.filter(function (x) { return x.k === k; }).length; };
     return '<section class="aday"><div class="aday-h"><span class="dtile' + (d === t ? ' today' : '') + '"><b>' + dd.getDate() + '</b><span>' + BULAN[dd.getMonth()].slice(0, 3) + '</span></span><span><b>' + (d === t ? 'Hari ini' : d === addDays(t, 1) ? 'Esok' : HARI[dd.getDay()]) + '</b><span class="sub" style="display:block">' + cnt('meet') + ' meeting · ' + cnt('prog') + ' program · ' + cnt('fu') + ' follow-up</span></span></div>' +
-      L.map(function (x) { return '<a class="aitem" href="' + x.href + '"><span class="ki k-' + x.k + '">' + KIC[x.k] + '</span><span style="flex:1;min-width:0"><span class="ti">' + h(x.title) + '</span><span class="ts"' + (x.late ? ' style="color:var(--red)"' : '') + '>' + h(x.sub) + '</span></span>' + x.right + '</a>'; }).join('') + '</section>';
+      (d === t ? L.slice(0, TODAY_MAX) : L).map(function (x) { return '<a class="aitem" href="' + x.href + '"><span class="ki k-' + x.k + '">' + KIC[x.k] + '</span><span style="flex:1;min-width:0"><span class="ti">' + h(x.title) + '</span><span class="ts"' + (x.late ? ' style="color:var(--red)"' : '') + '>' + h(x.sub) + '</span></span>' + x.right + '</a>'; }).join('') + (d === t ? moreLateLink(L.slice(TODAY_MAX), 'aitem amore') : '') + '</section>';
   }).join('') + '</div>';
 }
 
@@ -240,8 +240,8 @@ function vSettings() {
     vSettingsOld().replace(/^[\s\S]*?<\/header>/, '').replace(/<section class="card"><h2>Akaun<\/h2>[\s\S]*?<\/section>/, '') +
     '<section class="card"><h2>Rekod</h2><div class="sub">' + TABLES.filter(function (x) { return x !== 'meeting_contacts'; }).map(function (x) { return x + ': ' + D[x].length; }).join(' · ') + '</div></section>';
   var nm = m.full_name || '';
-  return hdr + '<form class="card" data-form="profile" style="max-width:760px"><div class="who" style="gap:14px">' + avatar(nm || S.email || '?', 56) + '<div><b style="font-size:1.125rem">' + h(nm || 'Nama belum diisi') + '</b><div class="sub">' + h((m.title || 'Ketua Outreach') + ' · Geng Ngaji Global') + '</div></div></div>' +
-    '<div class="fgrid">' + F('Nama penuh', inp('full_name', nm, 'placeholder="cth: Mohd Khalaf"')) + F('Jawatan', inp('title', m.title || '', 'placeholder="cth: Ketua Outreach"')) + F('E-mel log masuk', '<input value="' + h(S.email || '') + '" disabled>') + F('Telefon', inp('phone', m.phone || '', 'type="tel"')) + '</div>' +
+  return hdr + '<form class="card" data-form="profile" style="max-width:760px"><div class="who" style="gap:14px">' + avatar(nm || S.email || '?', 56) + '<div><b style="font-size:1.125rem">' + h(nm || 'Nama belum diisi') + '</b><div class="sub">' + h((m.title || 'Jawatan belum diisi') + ' · Geng Ngaji Global') + '</div></div></div>' +
+    '<div class="fgrid">' + F('Nama penuh', inp('full_name', nm, 'placeholder="cth: Mohd Khalaf"')) + F('Jawatan', inp('title', m.title || '', 'placeholder="cth: Pegawai Outreach SuLOh"')) + F('E-mel log masuk', '<input value="' + h(S.email || '') + '" disabled>') + F('Telefon', inp('phone', m.phone || '', 'type="tel"')) + '</div>' +
     '<div class="mfoot"><button type="button" class="btn" data-act="logout">Log keluar</button><button type="submit" class="btn black">Simpan profil</button></div></form>';
 };
 

@@ -22,10 +22,11 @@ function picInput(name, val) { return inp(name, val, 'list="dl-pic" placeholder=
 function fasaOf(p) { var f = Number(p && p.fasa) || 0; return Math.max(0, Math.min(5, f)); }
 function fasaText(p) { var f = fasaOf(p); return f >= 5 ? 'Kitaran tamat' : 'Fasa ' + f + ' · ' + SURAU.PHASE_LABEL[f]; }
 function fasaBadge(p) { return badge(fasaText(p), fasaOf(p) >= 5 ? ['--grey-bg', '--soft'] : ['--purple-bg', '--purple']); }
-/** Tarikh approach = interaksi terawal projek, jika tiada → tarikh projek dicipta, jika tiada → null (planNext guna hari ini). */
+/** Tarikh approach = tarikh projek dicipta (import menetapkannya kepada TarikhApproach), jika tiada → interaksi terawal, jika tiada → null (planNext guna hari ini). */
 function approachDate(p) {
+  if (p.created_at) return dLocal(p.created_at);
   var first = D.interactions.filter(function (x) { return x.project_id === p.id && x.happened_at; }).map(function (x) { return dLocal(x.happened_at); }).sort()[0];
-  return first || dLocal(p.created_at) || null;
+  return first || null;
 }
 function followupPlan(p) { return SURAU.planNext(approachDate(p), fasaOf(p), today()); }
 /** Kotak "Rekod sebagai follow-up" untuk borang log. Kosong jika projek ditutup / kitaran tamat. */

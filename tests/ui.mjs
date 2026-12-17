@@ -145,6 +145,47 @@ try {
   check(st.w.length === 5 && st.w.some((x) => x[0] === 0 && x[1].startsWith('Salam {PIC}')), '(8) wa_templates tidak disimpan: ' + JSON.stringify(st.w).slice(0, 200));
   check(st.a.length === 1 && st.a[0].link_kk === 'https://kk.example/a', '(8) app_settings tidak diupsert: ' + JSON.stringify(st.a));
 
+  // (9) Tetapan → Data: tiada kad import CSV PRM, ada nota import teknikal
+  await nav('#/settings'); await page.click('[data-tab="stab:data"]'); await settle();
+  check((await page.locator('#main form[data-form="import"]').count()) === 0, '(9) kad import CSV PRM masih dipaparkan');
+  check((await main()).includes('Import data surau dibuat sekali oleh pasukan teknikal'), '(9) nota import teknikal tiada');
+
+  // (10) Laporan ikut kawasan: hanya kawasan dengan surau aktif (Klang hanya ada surau dibuang)
+  await nav('#/report'); await settle();
+  const kawRows = await page.locator('#main section.card', { hasText: 'Prestasi ikut kawasan' }).locator('tbody tr td:first-child').allInnerTexts();
+  check(kawRows.includes('Petaling') && kawRows.includes('Gombak') && !kawRows.includes('Klang'), '(10) baris kawasan salah: ' + kawRows);
+
+  // (11) Sebab reject semasa yang tiada dalam senarai dikekalkan
+  await page.evaluate(() => { window.__MOCK.projects.find((p) => p.id === 'p-c').reject_reason = 'Sebab lama import'; return window.PRM_RELOAD(); });
+  await nav('#/project/p-c'); await settle();
+  await page.click('#main [data-act="status"]'); await page.waitForSelector('#modal-root .modal');
+  check((await page.locator('#modal-root [name="reject_reason"]').inputValue()) === 'Sebab lama import', '(11) sebab reject semasa ditukar senyap');
+  check((await page.locator('#modal-root [name="reject_reason"] option', { hasText: 'Nombor invalid' }).count()) === 1, '(11) pilihan "Nombor invalid" tiada');
+  await page.click('#modal-root [data-close]');
+  check((await page.locator('#main .btn.primary', { hasText: /WhatsApp/ }).count()) === 0, '(11) halaman projek masih ada butang WhatsApp primary');
+
+  // (12) Hari ini: maksimum 15 baris + pautan "+N lagi follow-up lewat" (dashboard & agenda)
+  await page.evaluate(() => {
+    const M = window.__MOCK, d = new Date(); d.setDate(d.getDate() - 10); const late = d.toISOString().slice(0, 10);
+    for (let i = 0; i < 20; i++) {
+      M.orgs.push({ id: 'org-l' + i, owner_id: 'u1', name: 'Surau Lewat ' + i, category: 'Petaling', relationship: 'Baru', address: null, notes: null, archived_at: null, archive_reason: null, created_at: d.toISOString() });
+      M.projects.push({ id: 'p-l' + i, owner_id: 'u1', org_id: 'org-l' + i, title: 'SuLOh 2026', program: 'Suloh', status: 'Kenalan baru', priority: 'Sederhana', fasa: 1, pic_dalaman: 'Zul', next_followup: late, next_action: 'Follow-up Hari ke-3', program_date: null, value_rm: null, reject_reason: null, last_activity: d.toISOString(), created_at: d.toISOString(), updated_at: d.toISOString() });
+    }
+    return window.PRM_RELOAD();
+  });
+  await nav('#/dashboard'); await settle();
+  const todayCard = page.locator('#main section.card', { has: page.locator('h2', { hasText: /^Hari ini$/ }) });
+  const nRows = await todayCard.locator('ol.today > li:not(.today-more)').count();
+  check(nRows === 15, `(12) dashboard Hari ini papar ${nRows} baris (jangka 15)`);
+  const more = todayCard.locator('[data-more-late]');
+  check((await more.count()) === 1 && (await more.getAttribute('href')) === '#/tasks', '(12) pautan "+N lagi" ke #/tasks tiada');
+  if (await more.count()) { const mt = (await more.innerText()).trim(), mn = +(mt.match(/^\+(\d+) lagi follow-up lewat$/) || [])[1]; check(mn >= 5, '(12) teks pautan salah: ' + mt); }
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'ui-dashboard-lewat.png'), fullPage: true });
+  await nav('#/calendar'); await page.click('[data-tab="ctab:agenda"]'); await settle();
+  const aday = page.locator('#main section.aday').first();
+  check((await aday.locator('a.aitem:not(.amore)').count()) === 15, '(12) agenda hari ini tidak dihadkan kepada 15');
+  check((await aday.locator('a.amore[href="#/tasks"]').count()) === 1, '(12) agenda hari ini tiada pautan "+N lagi"');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }

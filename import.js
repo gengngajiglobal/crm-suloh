@@ -82,7 +82,7 @@
       var pRows = ag.filter(function (a) { return a.Nama; }).map(function (a) {
         var stt = M.st[String(a.Status || '').trim()] || pick(a.Status, ['Kenalan baru', 'Berminat', 'Tunggu lulus', 'Confirm', 'Selesai', 'Reject'], 'Kenalan baru');
         return {
-          org_id: orgId[norm(a.Nama)], title: (a.Program ? a.Program + ' – ' : 'Outreach – ') + (a.Sumber ? String(a.Sumber).split('!')[0] : '2026'),
+          org_id: orgId[norm(a.Nama)], title: (a.Program ? a.Program + ' – ' : 'SuLOh – ') + (a.Sumber ? String(a.Sumber).split('!')[0] : '2026'),
           program: pick(a.Program, M.prog, null), status: stt, priority: M.pr[String(a.Priority || '').trim()] || 'Sederhana',
           next_followup: date(a.FollowUp), next_action: a.Tindakan || null, program_date: date(a.TarikhProgram), value_rm: num(a.NilaiRM),
           reject_reason: stt === 'Reject' ? (a.SebabReject || 'Lain-lain') : null,
