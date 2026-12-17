@@ -95,7 +95,7 @@
 - Create: `tools/build-import.mjs`, `tests/build-import.test.mjs`, `tools/data/` (gitignored: `db_surau.json`, `db_log.json`)
 
 **Interfaces:**
-- `buildImportSql(surau: object[], log: object[], ownerId: string) -> string` — SQL dalam satu transaksi; `insert ... where not exists (select 1 from orgs where legacy_id = $id)`; guna `SURAU.mapStatus`; status lama dalam `projects.notes`... (simpan dalam `orgs.notes` sebagai `Status lama: X`); setiap log → `interactions` (Jenis Status → channel 'Status', lain → 'Lain-lain').
+- `buildImportSql(surau: object[], log: object[], ownerId: string) -> string` — SQL dalam satu transaksi; `insert ... where not exists (select 1 from orgs where legacy_id = $id)`; guna `SURAU.mapStatus`; status lama disimpan dalam `orgs.notes` sebagai `Status lama: X`; setiap log → `interactions` (Jenis Status → channel 'Status', lain → 'Lain-lain').
 
 - [ ] **Bergantung pada manager:** satu pengguna wujud dalam Auth. Ambil `id` dengan `select id from auth.users`.
 - [ ] Ujian: 2 surau + 3 log contoh → SQL mengandungi 2 org, 2 projek, kenalan hanya untuk yang ada PIC/NoTel, 3 interaksi; jana dua kali tak berganda (klausa `not exists`).
