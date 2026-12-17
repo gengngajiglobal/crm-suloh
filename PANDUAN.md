@@ -1,51 +1,143 @@
-# CRM Carian Surau — Panduan
+# CRM Carian Surau: Panduan
 
-Sistem follow-up surau/masjid untuk SuLOh. Ia jalan sebagai Google Apps Script web app yang terikat pada Google Sheet "laporan Carian Surau SuLOh". Yang diimport cuma tab **Zul** dan **Firdaus**. Tab lain tak diusik.
+CRM untuk kerja outreach SuLOh ke surau dan masjid. Ia fork daripada Outreach PRM, jadi susunan skrin dan cara guna sama dengan PRM, ditambah beberapa ciri khusus surau (fasa follow-up, template WhatsApp, buang dari senarai).
 
-## Fail
+- Website: https://gengngajiglobal.github.io/crm-suloh/ (aktif selepas GitHub Pages dihidupkan, lihat bahagian 6)
+- Data: Supabase projek "Suloh CRM", rantau Frankfurt (eu-central-1)
+- Versi lama (Apps Script + Google Sheet) disimpan dalam folder `apps-script-lama/` sebagai arkib
 
-| Fail | Guna |
+---
+
+## 1. Log masuk
+
+Semua orang guna satu akaun kongsi. Tiada lagi pengasingan akaun Zul dan Firdaus; semua nampak data yang sama.
+
+1. Buka URL di atas.
+2. Masukkan e-mel dan kata laluan akaun kongsi.
+3. Kalau lupa kata laluan, minta manager tukar di Supabase.
+
+Manager cipta akaun di Supabase: **Authentication → Users → Add user**, tandakan **Auto Confirm User**. Pendaftaran awam (sign-up) sudah dimatikan, jadi orang luar tak boleh daftar sendiri.
+
+## 2. Skrin
+
+| Skrin | Fungsi |
 |---|---|
-| `Code.gs` | Backend (menu, import, simpan data, selaras) |
-| `Index.html` | Paparan web app (logo SuLOh dah ada di dalam) |
-| `appsscript.json` | Setting projek: zon waktu Asia/Kuala_Lumpur, akses web app |
-| `suloh-logo.png` | Salinan logo, untuk rujukan sahaja |
+| Dashboard | Meeting hari ini dan minggu ini, tindakan lewat, follow-up 7 hari, aktiviti terkini |
+| Peti Conteng | Tempat taip nota pantas. Simpan dulu, susun kemudian dengan "Susun sendiri" |
+| Surau / Masjid | Senarai surau dan masjid. Buka satu untuk nampak PIC, projek, dokumen dan sejarah. Tapis ikut Kawasan dan PIC dalaman |
+| Pipeline Projek | Papan projek ikut 6 status. Tapis ikut Kawasan |
+| Kalendar | Meeting, follow-up, tindakan dan tarikh program |
+| Tindakan | Tindakan susulan: lewat, 7 hari, kemudian |
+| Dokumen | Kertas kerja dan dokumen lain, dengan status dan pautan |
+| Tetapan | Template WhatsApp, pautan media, rupa dan sasaran bulanan. Tiada import di sini (lihat bahagian 5, Import) |
+| Laporan | Ringkasan pipeline |
 
-## Pasang / kemas kini (guna laptop)
+Di telefon, bar bawah ada jalan pintas untuk Conteng, Nota meeting dan Log perbualan.
 
-1. Buka Google Sheet → **Extensions → Apps Script**.
-2. Fail `Code.gs`: padam isi lama, tampal isi `Code.gs` dari repo ni.
-3. Fail `Index` (HTML): padam isi lama, tampal isi `Index.html`. Kalau belum ada, klik **+ → HTML** dan namakan `Index`.
-4. (Pilihan) **Project Settings → Show "appsscript.json"**, kemudian tampal isi `appsscript.json`.
-5. Tekan **Save** (ikon disket).
-6. Refresh Google Sheet. Menu **CRM Carian Surau** akan keluar.
-7. Jalankan **1. Sediakan tab DB** sekali. Langkah ni tambah kolum `Dibuang` dan pilihan status `Selesai` kalau belum ada.
-8. **Deploy → Manage deployments → ikon pensel → Version: New version → Deploy.** URL kekal sama.
+## 3. Status projek
 
-Telefon boleh buka dan guna web app, tapi tak boleh edit Apps Script. Kemas kini kod kena buat guna laptop.
+Ada 6 status. Peraturannya:
 
-## Menu dalam Sheet
+| Status | Peraturan |
+|---|---|
+| Kenalan baru | Wajib ada tarikh follow-up. Surau yang baru dihubungi atau belum berminat, termasuk yang sedang di-follow-up |
+| Berminat | Wajib ada tarikh follow-up. Boleh isi tarikh dan masa meeting; kalau diisi, ia masuk Kalendar |
+| Tunggu lulus | Wajib ada tarikh follow-up |
+| Confirm | Wajib isi program dan tarikh program. Tarikh follow-up dibuang |
+| Selesai | Program dah siap. Tiada follow-up |
+| Reject | Wajib isi sebab. Boleh tanda "Ingatkan saya cuba semula selepas 6 bulan" |
 
-1. **Sediakan tab DB**: cipta/kemas kini tab `DB_Surau` dan `DB_Log`.
-2. **Import dari tab Zul & Firdaus**: import kali pertama. Rekod yang dah ada dilangkau.
-3. **Isi tarikh follow-up yang kosong (ikut fasa)**: beri fasa dan tarikh pada rekod yang belum ada.
-4. **Semak perbezaan tab manual (tanpa ubah)**: tulis laporan ke tab `Laporan_Selaras`. Tiada data diubah.
-5. **Selaraskan sistem dari tab Zul & Firdaus**: guna perubahan yang disenaraikan dalam langkah 4. Rekod yang dah dibuang tak disentuh.
+Tukar status melalui butang **Tukar status** di halaman projek.
 
-Kalau ada orang edit terus dalam tab Zul/Firdaus, jalankan 4 dulu, semak laporan, baru jalankan 5.
+### Padanan dengan status sistem lama
 
-## Status
+| Status lama | Status sekarang |
+|---|---|
+| Belum hubungi, Kena call, Tunggu balasan, Follow-up | Kenalan baru |
+| Positif | Berminat |
+| KIV | Berminat (keutamaan Hold) |
+| Confirm | Confirm |
+| Selesai | Selesai |
+| Ditolak, Nombor invalid | Reject |
 
-Belum hubungi · Kena call · Tunggu balasan · Follow-up · Positif · Confirm · **Selesai** (program dah berjalan, tiada follow-up lagi) · KIV · Ditolak · Nombor invalid
+Status lama setiap surau disimpan dalam nota surau itu sebagai "Status lama: ...".
 
-## Fasa follow-up
+## 4. Ciri khusus surau
 
-Hari ke-3, 7, 14 dan 30 dari tarikh approach. Setiap fasa ada template WhatsApp sendiri, yang boleh diubah di skrin **Template**. Tag `{LinkKK}`, `{LinkVideo}` dan `{LinkPoster}` diisi di skrin yang sama. Baris yang pautannya kosong tak akan dihantar.
+### Fasa follow-up
 
-## Buang dari senarai
+Follow-up dibuat ikut fasa, dikira dari tarikh approach: hari 3, hari 7, hari 14 dan hari 30.
 
-Masjid yang langsung tak respon boleh **dibuang** (diarkib, bukan dipadam) berserta sebab. Ia boleh dilihat semula melalui penapis **Dibuang** dan dipulihkan dengan **Pulihkan ke senarai**.
+- Bila buka **Log perbualan**, ada kotak "Rekod sebagai follow-up ...". Kalau ditanda, projek bergerak ke fasa seterusnya dan tarikh follow-up seterusnya diisi sendiri.
+- Kalau surau tiada tarikh approach, tarikh hari ini dipakai dan fasa seterusnya dikira dari situ.
+- Selepas fasa 4 (hari ke-30), sistem tulis "Kitaran tamat". Masa itu putuskan sama ada tukar ke Berminat atau Reject.
 
-## Akses
+### WhatsApp bertemplat
 
-`appsscript.json` set `"access": "ANYONE"`, maksudnya sesiapa yang ada akaun Google dan ada link boleh buka. Untuk benarkan orang tanpa login, tukar kepada `ANYONE_ANONYMOUS` (kurang selamat) dan deploy semula.
+Di halaman projek ada butang **WhatsApp fasa N** (N ikut fasa semasa). Tekan, WhatsApp terbuka dengan mesej siap berdasarkan template fasa itu.
+
+- Butang tak keluar kalau projek sudah ditutup (Confirm, Selesai, Reject) atau PIC tiada nombor telefon yang sah.
+- Nombor yang pelik (dua nombor dalam satu sel, kosong, format salah) tak akan menyebabkan ralat; butang cuma tak dipaparkan.
+
+### Tetapan, Template WhatsApp
+
+Di **Tetapan → Template WhatsApp** ada 5 template (Fasa 0 hingga Fasa 4). Tag yang boleh guna: `{PIC}` `{Pemilik}` `{Nama}` `{Kawasan}` `{JumlahConfirm}` `{LinkKK}` `{LinkVideo}` `{LinkPoster}`.
+
+Di sebelahnya ada tiga ruangan pautan: **Kertas kerja**, **Video testimoni** dan **Poster**. Kalau satu pautan belum diisi, baris yang ada tag pautan itu dibuang daripada mesej. Jadi tak ada `{LinkVideo}` mentah terhantar ke surau. Ada pratonton sebelum simpan; tekan **Simpan template**.
+
+### Buang dari senarai dan Pulihkan
+
+Surau yang tak perlu di-follow-up lagi (nombor tak sah, ditutup, rekod berganda) boleh dibuang dari senarai tanpa dipadam.
+
+1. Buka surau di **Surau / Masjid**, tekan **Buang dari senarai**.
+2. Pilih sebab: Tiada respon langsung, Nombor tidak sah, Surau ditutup / bergabung, Rekod berganda, atau Lain-lain. Catatan pilihan.
+3. Surau itu tak dikira lagi dalam dashboard, pipeline, tindakan dan kalendar.
+
+Untuk lihat yang dibuang, pada skrin **Surau / Masjid** pilih penapis **Dibuang**. Buka surau itu dan tekan **Pulihkan ke senarai** kalau nak aktifkan semula.
+
+### PIC dalaman
+
+Penapis **PIC dalaman** di skrin Surau / Masjid hanya label (Zul atau Firdaus) untuk tahu siapa pegang surau itu. Ia tak mengawal siapa boleh nampak apa.
+
+## 5. Import: pindah data dari sistem lama
+
+Dibuat sekali oleh team teknikal, bukan oleh pengguna biasa. Ini satu-satunya cara import data surau. Skrin **Tetapan → Data** tiada butang import; kod import CSV lama PRM (`import.js`, DB_Agensi / DB_Log / DB_Proposal) tidak dipakai untuk data surau.
+
+1. Eksport DB_Surau dan DB_Log dari Google Sheet lama.
+2. Jalankan `node tools/build-import.mjs <owner-uuid>`. Ia jana fail `tools/data/import-NNN.sql`.
+3. Jalankan fail SQL itu dalam Supabase (SQL Editor), ikut urutan nombor (001, 002, …). Fail terakhir membetulkan tarikh "aktiviti terakhir" setiap projek, jadi jangan langkau.
+
+Folder `tools/data` tak masuk Git (gitignored) sebab ada nombor telefon. Import boleh dijalankan semula tanpa risiko rekod berganda. Selepas import, Google Sheet jadi arkib sahaja; jangan kemas kini di situ lagi.
+
+## 6. Penyelenggaraan
+
+### Hidupkan GitHub Pages
+
+Selepas branch di-merge ke `main`: repo **Settings → Pages** → Source: **Deploy from a branch** → **main** / **/(root)** → **Save**. Tunggu 1 hingga 2 minit.
+
+### Kemas kini website
+
+Edit fail terus di GitHub (atau push dari komputer). Pages dikemas kini sendiri dalam 1 hingga 2 minit.
+
+### Susun dengan AI (disorok)
+
+Butang **Susun dengan AI** di Peti Conteng disorok secara lalai. Untuk hidupkan:
+
+1. Deploy Supabase Edge Function `susun-conteng` (kod dalam `supabase/functions/susun-conteng`).
+2. Tambah secret `ANTHROPIC_API_KEY` di Supabase: **Edge Functions → Secrets**.
+3. Dalam `config.js`, letak `ai: true`.
+
+Jangan letak API key dalam `config.js` atau mana-mana fail website. Ia hanya boleh disimpan sebagai secret Supabase.
+
+### Ujian (untuk developer)
+
+```
+npm test
+```
+
+## 7. Data peribadi (PDPA)
+
+- Data PIC (nama, telefon, e-mel) disimpan dalam Supabase di Frankfurt, dan hanya boleh dibaca selepas log masuk.
+- Pendaftaran awam ditutup. Setiap jadual dikunci dengan RLS.
+- Kod website di GitHub boleh dibaca umum, tapi tak ada data atau secret key di dalamnya. Hanya publishable key yang ada dalam `config.js`.
+- Kalau "Susun dengan AI" dihidupkan, kandungan conteng dan nama surau, projek dan PIC dihantar kepada Anthropic (Claude) untuk diproses. Jangan masukkan maklumat sensitif yang tak perlu, contohnya no. IC.

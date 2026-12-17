@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Salinan index.html untuk ujian: klien Supabase palsu (tests/mock-supabase.js), tiada rangkaian. -->
+<meta name="robots" content="noindex, nofollow">
+<title>CRM Carian Surau (ujian)</title>
+<script>
+(function () { var t = 'light'; try { t = localStorage.getItem('crm-theme') || 'light'; } catch (e) {} document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=1.5.2-s1">
+<link rel="icon" type="image/png" href="../assets/gng-emblem-black.png">
+</head>
+<body>
+
+<!-- Log masuk -->
+<div class="login" id="login" hidden>
+  <form id="login-form">
+    <div class="login-logo"><img src="../assets/suloh-logo.png" alt="SuLOh"><span class="gng-sub"><img class="theme-light-only" src="../assets/gng-logo-black.png" alt="Geng Ngaji Global"><img class="theme-dark-only" src="../assets/gng-logo-white.png" alt="Geng Ngaji Global"></span></div>
+    <div style="text-align:center"><div style="font-weight:800">CRM Carian Surau</div><div class="sub">SuLOh</div></div>
+    <h1>Log masuk</h1>
+    <label class="field">E-mel<input type="email" name="email" autocomplete="username" required></label>
+    <label class="field">Kata laluan<input type="password" name="password" autocomplete="current-password" required></label>
+    <div class="err-text" id="login-err" role="alert"></div>
+    <button type="submit" class="btn primary" style="justify-content:center">Log masuk</button>
+    <div class="sub" id="login-note"></div>
+  </form>
+</div>
+
+<!-- Aplikasi -->
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <div class="brand"><span class="brand-logos"><img class="brand-mark" src="../assets/suloh-logo.png" alt="SuLOh"><img class="brand-gng theme-light-only" src="../assets/gng-logo-black.png" alt="Geng Ngaji Global"><img class="brand-gng theme-dark-only" src="../assets/gng-logo-white.png" alt="Geng Ngaji Global"></span><div><div style="font-weight:800;font-size:1rem;letter-spacing:-.01em">CRM Carian Surau</div><div style="font-size:0.75rem;color:var(--side-muted)">Geng Ngaji Global</div></div></div>
+    <nav aria-label="Menu utama" id="nav"></nav>
+    <div class="sidefoot" id="sidefoot"></div>
+  </aside>
+  <div class="wrap">
+    <div class="topbar">
+      <form class="search-top" id="search-form" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="search-q" placeholder="Cari surau / masjid, PIC, nota meeting…" aria-label="Carian (Ctrl+K)">
+        <span class="kbd" aria-hidden="true">Ctrl K</span>
+      </form>
+      <div class="topright">
+        <button type="button" class="btn ghost" data-act="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Eksport</button>
+        <button type="button" class="btn black" data-act="conteng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Conteng</button>
+        <button type="button" class="theme-btn" id="theme-btn" data-theme-toggle aria-label="Tukar tema"><span class="track" aria-hidden="true"><span class="knob" id="theme-knob"></span></span><span id="theme-label">Tema</span></button>
+      </div>
+    </div>
+    <main class="main" id="main"><div class="loading">Memuatkan…</div></main>
+  </div>
+  <button type="button" class="fab" data-act="conteng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Conteng</button>
+  <nav class="quickbar" aria-label="Tindakan pantas">
+    <button type="button" data-act="conteng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Conteng</button>
+    <button type="button" data-act="meeting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Nota meeting</button>
+    <button type="button" data-act="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg>Log perbualan</button>
+  </nav>
+</div>
+<div id="modal-root"></div>
+
+<script>window.PRM_CONFIG = { url: 'https://x.supabase.co', anonKey: 'ujian' };</script>
+<script src="mock-supabase.js"></script>
+<script src="../surau.js?v=1.5.2-s1"></script>
+<script src="../import.js?v=1.5.2-s1"></script>
+<script src="../app.js?v=1.5.2-s1"></script>
+<script src="../v15-dash.js?v=1.5.2-s1"></script>
+<script src="../v15-views.js?v=1.5.2-s1"></script>
+<script src="../v15-surau.js?v=1.5.2-s1"></script>
+<script src="../ai.js?v=1.5.2-s1"></script>
+</body>
+</html>

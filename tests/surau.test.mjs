@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const S = require('../surau.js');
+
+test('PHASE_DAYS & PHASE_LABEL', () => {
+  assert.deepEqual(S.PHASE_DAYS, [0, 3, 7, 14, 30]);
+  assert.equal(S.PHASE_LABEL[2], 'Hari ke-7');
+});
+
+test('planNext', () => {
+  assert.deepEqual(S.planNext('2026-12-01', 1, '2026-12-05'), { fasa: 2, next_followup: '2026-12-09', next_action: 'Follow-up Hari ke-7' });
+  const a = S.planNext(null, 0, '2026-12-17');
+  assert.equal(a.fasa, 1); assert.equal(a.next_followup, '2026-12-20');
+  assert.equal(S.planNext('2026-12-01', 1, '2026-12-02').next_followup, '2026-12-08');
+  assert.deepEqual(S.planNext('2026-11-01', 4, '2026-12-17'), { fasa: 5, next_followup: '2027-01-16', next_action: 'Kitaran tamat: tentukan Berminat / Reject' });
+});
+
+test('waUrl', () => {
+  assert.equal(S.waUrl('012-000 1003'), 'https://wa.me/60120001003');
+  assert.equal(S.waUrl('03-8925 8694'), '');
+  assert.equal(S.waUrl(''), '');
+  assert.equal(S.waUrl(null), '');
+  assert.equal(S.waUrl('+60 12-345 6789'), 'https://wa.me/60123456789');
+  assert.equal(S.waUrl('9999'), '');
+  assert.equal(S.waUrl('Ust Ali\n60123456789'), 'https://wa.me/60123456789');
+  assert.equal(S.waUrl('012-345 6789 / 019-876 5432'), 'https://wa.me/60123456789');
+  assert.equal(S.waUrl('12-345 6789'), 'https://wa.me/60123456789');
+});
+
+test('waText', () => {
+  assert.equal(S.DEFAULT_TEMPLATES.length, 5);
+  const ctx = { pic: 'Ust Ali', pemilik: '', nama: 'Surau A', kawasan: 'JB', jumlah_confirm: '12', link_kk: 'http://kk', link_video: '', link_poster: 'http://p' };
+  assert.ok(S.waText(S.DEFAULT_TEMPLATES[0], ctx).includes('Saya dari program SuLOh'));
+  const t2 = S.waText(S.DEFAULT_TEMPLATES[2], ctx);
+  assert.ok(!t2.includes('{LinkVideo}'));
+  assert.ok(!t2.includes('Video testimoni:'));
+  assert.ok(!/\n{3,}/.test(t2));
+  const t3 = S.waText(S.DEFAULT_TEMPLATES[3], ctx);
+  assert.ok(t3.includes('12 surau') && t3.includes('http://p') && t3.includes('Surau A'));
+  assert.ok(!/\{\w+\}/.test(S.waText(S.DEFAULT_TEMPLATES[1], ctx)));
+});
+
+test('mapStatus', () => {
+  const m = S.mapStatus;
+  assert.deepEqual(m('Belum hubungi'), { status: 'Kenalan baru', priority: 'Sederhana' });
+  assert.deepEqual(m('Kena call'), { status: 'Kenalan baru', priority: 'Sederhana', next_action: 'Call PIC' });
+  assert.deepEqual(m('Tunggu balasan'), { status: 'Kenalan baru', priority: 'Sederhana' });
+  assert.deepEqual(m('Follow-up'), { status: 'Kenalan baru', priority: 'Sederhana' });
+  assert.deepEqual(m('Positif'), { status: 'Berminat', priority: 'Sederhana' });
+  assert.deepEqual(m('KIV'), { status: 'Berminat', priority: 'Hold' });
+  assert.deepEqual(m('Confirm'), { status: 'Confirm', priority: 'Sederhana' });
+  assert.deepEqual(m('Selesai'), { status: 'Selesai', priority: 'Sederhana' });
+  assert.deepEqual(m('Ditolak'), { status: 'Reject', priority: 'Sederhana' });
+  assert.deepEqual(m('Nombor invalid'), { status: 'Reject', priority: 'Sederhana', reject_reason: 'Nombor invalid' });
+  assert.deepEqual(m('???'), { status: 'Kenalan baru', priority: 'Sederhana' });
+  assert.deepEqual(m(''), { status: 'Kenalan baru', priority: 'Sederhana' });
+});
