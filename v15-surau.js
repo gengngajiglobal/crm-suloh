@@ -133,7 +133,9 @@ document.addEventListener('submit', function (e) {
   var f = formObj(form);
   run(async function () {
     var u = await sb.auth.getUser(), me = u && u.data && u.data.user && u.data.user.id;
-    var own = function (r) { if (me) r.owner_id = me; return r; };
+    // Akses dikongsi: semua akaun guna satu set template, milik pemilik baris sedia ada (jika ada).
+    var team = (D.app_settings[0] || D.wa_templates[0] || {}).owner_id || me;
+    var own = function (r) { if (team) r.owner_id = team; return r; };
     var rows = [0, 1, 2, 3, 4].map(function (k) { return own({ fasa: k, body: f['tpl_' + k] || SURAU.DEFAULT_TEMPLATES[k] }); });
     var r1 = await sb.from('wa_templates').upsert(rows, { onConflict: 'owner_id,fasa' }); if (r1.error) throw r1.error;
     var r2 = await sb.from('app_settings').upsert([own({ link_kk: f.link_kk || null, link_video: f.link_video || null, link_poster: f.link_poster || null })], { onConflict: 'owner_id' }); if (r2.error) throw r2.error;
