@@ -83,6 +83,15 @@ var SURAU = (function () {
       .filter(function (s) { return s !== ''; });
   }
 
+  /** Seragamkan kawasan: guna ejaan sedia ada jika sama (abaikan huruf besar / ruang), jika tidak Huruf Awal Besar. Kosong → Lain-Lain. */
+  function normKawasan(v, existing) {
+    var s = String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim();
+    if (!s) return 'Lain-Lain';
+    var key = s.toLowerCase(), list = existing || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i]).replace(/\s+/g, ' ').trim().toLowerCase() === key) return String(list[i]).trim();
+    return key.replace(/(^|[\s\-\/(])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });
+  }
+
   function mapStatus(old) {
     var B = 'Kenalan baru', S = 'Sederhana';
     switch (old) {
@@ -98,6 +107,6 @@ var SURAU = (function () {
   }
 
   return { PHASE_DAYS: PHASE_DAYS, PHASE_LABEL: PHASE_LABEL, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES,
-    planNext: planNext, waUrl: waUrl, waText: waText, waBubbles: waBubbles, mapStatus: mapStatus };
+    planNext: planNext, waUrl: waUrl, waText: waText, waBubbles: waBubbles, normKawasan: normKawasan, mapStatus: mapStatus };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SURAU; else window.SURAU = SURAU;

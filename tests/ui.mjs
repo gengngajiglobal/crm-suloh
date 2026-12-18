@@ -206,9 +206,12 @@ try {
   check(nc && nc.length === 1 && nc[0].phone === '012-000 0000' && nc[0].email === 'pic@contoh.my' && nc[0].full_name === 'PIC Surau Ujian PIC', '(13) kenalan PIC tidak dicipta betul: ' + JSON.stringify(nc));
   await nav('#/orgs'); await page.click('[data-act="new-org"]'); await page.waitForSelector('#modal-root .modal');
   await page.fill('#modal-root [name="name"]', 'Surau Tanpa PIC');
+  await page.fill('#modal-root [name="category"]', '  HULU   langat ');
   await page.click('#modal-root [type="submit"]'); await settle();
   const nc2 = await page.evaluate(() => { const o = window.__MOCK.orgs.find((x) => x.name === 'Surau Tanpa PIC'); return o && window.__MOCK.contacts.filter((c) => c.org_id === o.id).length; });
   check(nc2 === 0, '(13) kenalan kosong dicipta bila medan PIC kosong');
+  const cat2 = await page.evaluate(() => (window.__MOCK.orgs.find((x) => x.name === 'Surau Tanpa PIC') || {}).category);
+  check(cat2 === 'Hulu Langat', '(13) kawasan tidak diseragamkan: ' + cat2);
 
   // (14) Template berbilang bubble: butang bernombor, mesej ikut bubble, tanda ✓ selepas ditekan
   await page.evaluate(() => { localStorage.clear(); const k = Math.min(window.__MOCK.projects.find((x) => x.id === 'p-a').fasa, 4); window.__MOCK.wa_templates = window.__MOCK.wa_templates.filter((x) => Number(x.fasa) !== k); window.__MOCK.wa_templates.push({ id: 'wt-b', owner_id: 'u1', fasa: k, body: 'Salam {PIC}.\n---\nSaya {Pemilik} dari SuLOh.\n---\nTerima kasih' }); return window.PRM_RELOAD(); });

@@ -487,7 +487,7 @@ function mOrg(o) {
     (o ? '' : F('Nama PIC', inp('pic_name', '', 'placeholder="cth: Ustaz Ahmad (Imam)"'), true) + F('No. telefon', inp('pic_phone', '', 'type="tel" placeholder="01X-XXX XXXX"')) + F('E-mel', inp('pic_email', '', 'type="email"'))) + '</div>' +
     (o ? '' : '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="with_project" checked style="width:18px;height:18px;accent-color:var(--accent)"> Cipta projek pertama sekali ("SuLOh ' + new Date().getFullYear() + '")</label>'), 'Simpan',
     function (f) { return run(async function () {
-      var row = cleanObj({ name: f.name, category: f.category || 'Lain-Lain', address: f.address, notes: f.notes });
+      var row = cleanObj({ name: f.name, category: SURAU.normKawasan(f.category, M.kategori), address: f.address, notes: f.notes });
       if (o) await upd('orgs', o.id, row);
       else { var r = await ins('orgs', [row]); S.newId = r[0].id;
         if (f.pic_name || f.pic_phone || f.pic_email) await ins('contacts', [cleanObj({ org_id: r[0].id, full_name: f.pic_name || 'PIC ' + f.name, phone: f.pic_phone, email: f.pic_email })]);

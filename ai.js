@@ -105,7 +105,7 @@ async function rvSave(f, form) {
 
   return run(async function () {
     var orgId = f.org_id;
-    if (orgId === NEW) orgId = (await ins('orgs', [{ name: f.org_new, category: f.org_cat || 'Lain-Lain' }]))[0].id;
+    if (orgId === NEW) orgId = (await ins('orgs', [{ name: f.org_new, category: SURAU.normKawasan(f.org_cat, M.kategori) }]))[0].id;
     var projId = f.project_id || null;
     if (projId === NEW) projId = (await ins('projects', [cleanObj({ org_id: orgId, title: f.proj_new, program: f.proj_prog, next_followup: f.u_followup || addDays(t, 7), next_action: f.u_action || 'Follow up' })]))[0].id;
     var people = (f.people || []).slice();
