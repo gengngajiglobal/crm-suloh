@@ -49,6 +49,7 @@
     projects: function () { return { status: 'Kenalan baru', priority: 'Sederhana', program: 'Suloh Percuma', fasa: 0, pic_dalaman: null, last_activity: new Date().toISOString(), updated_at: new Date().toISOString() }; },
     tasks: function () { return { status: 'Belum', priority: 'Sederhana', assignee: 'Saya' }; },
     inbox: function () { return { status: 'Belum disusun' }; },
+    wa_templates: function () { return { program: 'Suloh Percuma' }; },
     documents: function () { return { status: 'Draf', updated_at: new Date().toISOString() }; },
     interactions: function () { return { happened_at: new Date().toISOString() }; }
   };
