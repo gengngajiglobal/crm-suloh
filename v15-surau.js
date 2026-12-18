@@ -116,7 +116,7 @@ function waSettings() {
   var tabsHtml = '<div class="filters" role="tablist" aria-label="Program">' + SURAU.PROGRAMS.map(function (g) {
     return '<button type="button" class="pill" role="tab" data-wapg="' + h(g) + '" aria-selected="' + (g === prog) + '" aria-pressed="' + (g === prog) + '">' + h(g) + '</button>'; }).join('') + '</div>';
   return '<form class="card" data-form="watpl" data-prog="' + h(prog) + '"><div class="card-h"><div><h2>Template WhatsApp</h2><div class="sub">Tag: {PIC} {Pemilik} {Nama} {Kawasan} {JumlahConfirm} {LinkVideo} {LinkVideo2}. Baris yang ada pautan kosong dibuang daripada mesej. Untuk hantar dalam beberapa bubble, letak satu baris <b>---</b> di antara bahagian.</div></div></div>' +
-    tabsHtml + '<div class="sub">Jadual ' + h(prog) + ': Hari ' + SURAU.phaseDays(prog).join(', ') + '. Template program tanpa simpanan guna template Suloh Percuma.</div>' +
+    tabsHtml + '<div class="sub">Jadual ' + h(prog) + ': Hari ' + SURAU.phaseDays(prog).join(', ') + '. Tab yang belum disimpan bermula dengan salinan template Suloh Percuma; selepas disimpan ia berdiri sendiri.</div>' +
     '<div class="row"><div style="flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:12px">' +
     [0, 1, 2, 3, 4].map(function (i) { return F('Fasa ' + i + ' · ' + LB[i], ta('tpl_' + i, waTemplate(i, prog), 7, 'data-wa-tpl="' + i + '"')); }).join('') + '</div>' +
     '<aside style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px"><h3 style="margin:0">Pautan media</h3><div class="sub">Dikongsi semua program.</div>' +

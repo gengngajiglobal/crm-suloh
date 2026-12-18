@@ -243,6 +243,14 @@ try {
   await page.evaluate(() => { window.__MOCK.projects.find((x) => x.id === 'p-a').program = 'Suloh Lanjutan'; return window.PRM_RELOAD(); }); await settle();
   check(decodeURIComponent((await page.locator('#main a[href^="https://api.whatsapp.com/send?phone="]', { hasText: 'WhatsApp fasa 1' }).first().getAttribute('href')).split('&text=')[1] || '') === 'PERCUMA Ust Ahmad', '(15) Lanjutan tanpa template tidak guna template Percuma');
   t = await main(); check(t.includes('Fasa 1 · Hari ke-3'), '(15) label fasa Lanjutan bukan "Hari ke-3"');
+  // toast selepas log follow-up guna label program (585 fasa 2 → 3 = Hari ke-21)
+  await page.evaluate(() => { const p = window.__MOCK.projects.find((x) => x.id === 'p-a'); p.program = 'Projek 585'; p.fasa = 2; return window.PRM_RELOAD(); }); await settle();
+  await page.click('#main [data-act="log"]'); await page.waitForSelector('#modal-root .modal');
+  check((await page.locator('#modal-root').innerText()).includes('Rekod sebagai follow-up Hari ke-14'), '(15) label kotak follow-up 585 salah');
+  await page.fill('#modal-root [name="summary"]', 'Follow-up jabatan');
+  await page.click('#modal-root [type="submit"]');
+  const toastT = await page.locator('.toast').first().innerText().catch(() => '');
+  check(toastT.includes('Fasa 3 · Hari ke-21'), '(15) toast log guna label salah: ' + toastT);
   await nav('#/settings'); await page.click('[data-tab="stab:wa"]'); await settle();
   check((await page.locator('[name="link_kk"]').count()) === 0 && (await page.locator('[name="link_poster"]').count()) === 0, '(15) medan Kertas kerja / Poster masih ada');
   check((await page.locator('[name="link_video2"]').count()) === 1, '(15) medan Video testimoni 2 tiada');
