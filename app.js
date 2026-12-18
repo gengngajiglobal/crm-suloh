@@ -9,7 +9,7 @@ var M = {
   closed: ['Confirm', 'Reject', 'Selesai'],
   priority: ['Segera', 'Sederhana', 'Hold'],
   assignee: ['Saya', 'Boss'],
-  program: ['Usolli', 'Suloh', 'BPBAQ', 'FBA', 'Lain-Lain'],
+  program: ['Suloh Percuma', 'Suloh Lanjutan', 'Projek 585'],
   channel: ['Call', 'WhatsApp', 'E-mel', 'Meeting', 'Surat', 'Lain-lain'],
   docType: ['Proposal', 'Surat', 'Deck', 'Quotation', 'Lain-lain'],
   docStatus: ['Draf', 'Semakan', 'Lulus', 'Dihantar'],
@@ -491,7 +491,7 @@ function mOrg(o) {
       if (o) await upd('orgs', o.id, row);
       else { var r = await ins('orgs', [row]); S.newId = r[0].id;
         if (f.pic_name || f.pic_phone || f.pic_email) await ins('contacts', [cleanObj({ org_id: r[0].id, full_name: f.pic_name || 'PIC ' + f.name, phone: f.pic_phone, email: f.pic_email })]);
-        if (f.with_project) await ins('projects', [{ org_id: r[0].id, title: 'SuLOh ' + new Date().getFullYear(), next_followup: addDays(today(), 3), next_action: 'Hubungi PIC' }]); }
+        if (f.with_project) await ins('projects', [{ org_id: r[0].id, title: 'SuLOh ' + new Date().getFullYear(), program: 'Suloh Percuma', next_followup: addDays(today(), 3), next_action: 'Hubungi PIC' }]); }
     }, 'Disimpan').then(function (ok) { if (ok) { closeModal(); if (!o && S.newId) go('org', S.newId); } }); },
     o ? { extra: '<button type="button" class="btn" style="margin-right:auto" data-act="del-org" data-id="' + o.id + '">Padam</button>' } : null);
 }
@@ -503,7 +503,7 @@ function mContact(orgId, c) {
 }
 function mProject(orgId, p) {
   modal(p ? 'Edit projek' : 'Projek baharu', '<div class="fgrid">' + F('Surau / Masjid *', sel('org_id', orgOptions(), p ? p.org_id : orgId, 'Pilih…', 'required'), true) + F('Tajuk projek *', inp('title', p ? p.title : '', 'required placeholder="cth: Bengkel Usolli Nov 2026"'), true) +
-    F('Program', sel('program', M.program, p ? p.program : 'Suloh', '—')) + F('Keutamaan', sel('priority', M.priority, p ? p.priority : 'Sederhana')) + F('PIC dalaman', picInput('pic_dalaman', p && p.pic_dalaman)) +
+    F('Program', sel('program', M.program, p ? p.program : 'Suloh Percuma', '—')) + F('Keutamaan', sel('priority', M.priority, p ? p.priority : 'Sederhana')) + F('PIC dalaman', picInput('pic_dalaman', p && p.pic_dalaman)) +
     (p ? '' : F('Tarikh follow-up pertama *', inp('next_followup', addDays(today(), 3), 'type="date" required')) + F('Tindakan', inp('next_action', 'Hubungi PIC'))) +
     F('Nilai anggaran (RM)', inp('value_rm', p && p.value_rm, 'inputmode="decimal"')) + '</div>', 'Simpan',
     function (f) { var row = cleanObj({ org_id: f.org_id, title: f.title, program: f.program, priority: f.priority || 'Sederhana', pic_dalaman: f.pic_dalaman, value_rm: f.value_rm ? Number(String(f.value_rm).replace(/[^\d.]/g, '')) : '' });

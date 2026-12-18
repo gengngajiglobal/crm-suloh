@@ -169,7 +169,7 @@ try {
     const M = window.__MOCK, d = new Date(); d.setDate(d.getDate() - 10); const late = d.toISOString().slice(0, 10);
     for (let i = 0; i < 20; i++) {
       M.orgs.push({ id: 'org-l' + i, owner_id: 'u1', name: 'Surau Lewat ' + i, category: 'Petaling', relationship: 'Baru', address: null, notes: null, archived_at: null, archive_reason: null, created_at: d.toISOString() });
-      M.projects.push({ id: 'p-l' + i, owner_id: 'u1', org_id: 'org-l' + i, title: 'SuLOh 2026', program: 'Suloh', status: 'Kenalan baru', priority: 'Sederhana', fasa: 1, pic_dalaman: 'Zul', next_followup: late, next_action: 'Follow-up Hari ke-3', program_date: null, value_rm: null, reject_reason: null, last_activity: d.toISOString(), created_at: d.toISOString(), updated_at: d.toISOString() });
+      M.projects.push({ id: 'p-l' + i, owner_id: 'u1', org_id: 'org-l' + i, title: 'SuLOh 2026', program: 'Suloh Percuma', status: 'Kenalan baru', priority: 'Sederhana', fasa: 1, pic_dalaman: 'Zul', next_followup: late, next_action: 'Follow-up Hari ke-3', program_date: null, value_rm: null, reject_reason: null, last_activity: d.toISOString(), created_at: d.toISOString(), updated_at: d.toISOString() });
     }
     return window.PRM_RELOAD();
   });
