@@ -38,7 +38,7 @@ test('waText', () => {
   assert.ok(!t2.includes('Video testimoni:'));
   assert.ok(!/\n{3,}/.test(t2));
   const t3 = S.waText(S.DEFAULT_TEMPLATES[3], ctx);
-  assert.ok(t3.includes('12 surau') && t3.includes('http://p') && t3.includes('Surau A'));
+  assert.ok(t3.includes('12 surau') && t3.includes('Surau A') && !t3.includes('Poster'));
   assert.ok(!/\{\w+\}/.test(S.waText(S.DEFAULT_TEMPLATES[1], ctx)));
 });
 

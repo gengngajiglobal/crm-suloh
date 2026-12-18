@@ -137,13 +137,13 @@ try {
   // (8) Tetapan: Template WhatsApp disimpan ke wa_templates & app_settings
   await nav('#/settings'); await page.click('[data-tab="stab:wa"]'); await settle();
   check((await page.locator('#main textarea[name^="tpl_"]').count()) === 5, '(8) 5 kotak template tiada');
-  await page.fill('#main textarea[name="tpl_0"]', 'Salam {PIC} dari {Nama}. KK: {LinkKK}');
-  await page.fill('#main [name="link_kk"]', 'https://kk.example/a');
-  check((await page.locator('#main [data-wa-preview]').innerText()).includes('KK: https://kk.example/a'), '(8) pratonton tidak dikemas kini');
+  await page.fill('#main textarea[name="tpl_0"]', 'Salam {PIC} dari {Nama}. Video: {LinkVideo2}');
+  await page.fill('#main [name="link_video2"]', 'https://kk.example/a');
+  check((await page.locator('#main [data-wa-preview]').innerText()).includes('Video: https://kk.example/a'), '(8) pratonton tidak dikemas kini');
   await page.click('#main form[data-form="watpl"] [type="submit"]'); await page.waitForTimeout(500);
   const st = await page.evaluate(() => ({ w: window.__MOCK.wa_templates.map((x) => [x.fasa, x.body]), a: window.__MOCK.app_settings }));
   check(st.w.length === 5 && st.w.some((x) => x[0] === 0 && x[1].startsWith('Salam {PIC}')), '(8) wa_templates tidak disimpan: ' + JSON.stringify(st.w).slice(0, 200));
-  check(st.a.length === 1 && st.a[0].link_kk === 'https://kk.example/a', '(8) app_settings tidak diupsert: ' + JSON.stringify(st.a));
+  check(st.a.length === 1 && st.a[0].link_video2 === 'https://kk.example/a', '(8) app_settings tidak diupsert: ' + JSON.stringify(st.a));
 
   // (9) Tetapan → Data: tiada kad import CSV PRM, ada nota import teknikal
   await nav('#/settings'); await page.click('[data-tab="stab:data"]'); await settle();
@@ -231,6 +231,35 @@ try {
   const kf = await page.evaluate(() => Math.min(window.__MOCK.projects.find((x) => x.id === 'p-a').fasa, 4));
   await page.locator('[name="tpl_' + kf + '"]').focus(); await settle();
   check((await page.locator('[data-wa-preview] pre').count()) === 3, '(14) pratonton tidak papar 3 bubble');
+
+  // (15) Template & jadual ikut program
+  await page.evaluate(() => { localStorage.clear(); const p = window.__MOCK.projects.find((x) => x.id === 'p-a'); p.program = 'Projek 585'; p.fasa = 1;
+    window.__MOCK.wa_templates = [{ id: 'wt-p1', owner_id: 'u1', program: 'Suloh Percuma', fasa: 1, body: 'PERCUMA {PIC}' }, { id: 'wt-5851', owner_id: 'u1', program: 'Projek 585', fasa: 1, body: 'JABATAN {PIC}' }]; return window.PRM_RELOAD(); });
+  await nav('#/project/p-a'); await settle();
+  t = await main();
+  check(t.includes('Fasa 1 · Hari ke-7'), '(15) label fasa Projek 585 bukan "Hari ke-7"');
+  const w585 = page.locator('#main a[href^="https://api.whatsapp.com/send?phone="]', { hasText: 'WhatsApp fasa 1' });
+  check((await w585.count()) > 0 && decodeURIComponent((await w585.first().getAttribute('href')).split('&text=')[1] || '') === 'JABATAN Ust Ahmad', '(15) butang WhatsApp tidak guna template Projek 585');
+  await page.evaluate(() => { window.__MOCK.projects.find((x) => x.id === 'p-a').program = 'Suloh Lanjutan'; return window.PRM_RELOAD(); }); await settle();
+  check(decodeURIComponent((await page.locator('#main a[href^="https://api.whatsapp.com/send?phone="]', { hasText: 'WhatsApp fasa 1' }).first().getAttribute('href')).split('&text=')[1] || '') === 'PERCUMA Ust Ahmad', '(15) Lanjutan tanpa template tidak guna template Percuma');
+  t = await main(); check(t.includes('Fasa 1 · Hari ke-3'), '(15) label fasa Lanjutan bukan "Hari ke-3"');
+  await nav('#/settings'); await page.click('[data-tab="stab:wa"]'); await settle();
+  check((await page.locator('[name="link_kk"]').count()) === 0 && (await page.locator('[name="link_poster"]').count()) === 0, '(15) medan Kertas kerja / Poster masih ada');
+  check((await page.locator('[name="link_video2"]').count()) === 1, '(15) medan Video testimoni 2 tiada');
+  check((await page.locator('[data-wapg]').count()) === 3, '(15) tab program bukan 3');
+  await page.click('[data-wapg="Suloh Lanjutan"]'); await settle();
+  check((await page.locator('[name="tpl_1"]').inputValue()) === 'PERCUMA {PIC}', '(15) tab Lanjutan tidak bermula dengan salinan Percuma');
+  check(/Hari ke-3/.test(await page.locator('form[data-form="watpl"]').innerText()), '(15) label tab Lanjutan salah');
+  await page.click('[data-wapg="Projek 585"]'); await settle();
+  check(/Hari ke-21/.test(await page.locator('form[data-form="watpl"]').innerText()), '(15) label tab 585 tiada "Hari ke-21"');
+  await page.click('[data-wapg="Suloh Lanjutan"]'); await settle();
+  await page.fill('[name="tpl_1"]', 'LANJUTAN {PIC}'); await page.fill('[name="link_video2"]', 'https://v.example/2');
+  await page.click('form[data-form="watpl"] [type="submit"]'); await settle();
+  const sv = await page.evaluate(() => ({ w: window.__MOCK.wa_templates.map((x) => [x.program, x.fasa, x.body]), a: window.__MOCK.app_settings[0] }));
+  check(sv.w.some((x) => x[0] === 'Suloh Lanjutan' && x[1] === 1 && x[2] === 'LANJUTAN {PIC}'), '(15) template Lanjutan tidak disimpan: ' + JSON.stringify(sv.w));
+  check(sv.w.some((x) => x[0] === 'Suloh Percuma' && x[1] === 1 && x[2] === 'PERCUMA {PIC}'), '(15) template Percuma ditimpa');
+  check(sv.w.some((x) => x[0] === 'Projek 585' && x[2] === 'JABATAN {PIC}'), '(15) template 585 ditimpa');
+  check(sv.a && sv.a.link_video2 === 'https://v.example/2', '(15) link_video2 tidak disimpan');
 
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }

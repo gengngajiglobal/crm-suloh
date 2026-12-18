@@ -13,11 +13,10 @@ var SURAU = (function () {
     'Assalamualaikum {PIC}.\n\n' +
     'Saya {Pemilik} dari program SuLOh (Surah Lazim Ohsem). Kami ingin menawarkan bengkel santai untuk jemaah {Nama} ' +
     'memperbaiki bacaan surah-surah lazim yang dibaca dalam solat.\n\n' +
-    'Kertas kerja ringkas: {LinkKK}\n\n' +
     'Boleh saya tahu siapa wakil AJK yang sesuai untuk saya berbincang? Terima kasih.',
     'Assalamualaikum {PIC}, semoga sihat.\n\n' +
     'Sekadar susulan mesej saya beberapa hari lepas tentang program SuLOh di {Nama}. ' +
-    'Ini kertas kerja ringkas untuk dibincangkan bersama AJK: {LinkKK}\n\n' +
+    '\n\n' +
     'Jika ada soalan tentang format atau aturcara, saya sedia membantu.',
     'Assalamualaikum {PIC}.\n\n' +
     'Alhamdulillah, SuLOh telah diadakan di beberapa tempat, antaranya Masjid Damansara Perdana, ' +
@@ -29,7 +28,7 @@ var SURAU = (function () {
     'Apakah slot yang biasanya sesuai di {Nama}? Selepas Maghrib atau hujung minggu?',
     'Assalamualaikum {PIC}.\n\n' +
     'Alhamdulillah, setakat ini {JumlahConfirm} surau dan masjid telah bersetuju menganjurkan SuLOh bersama kami.\n' +
-    'Poster program: {LinkPoster}\n\n' +
+    '\n' +
     'Jika AJK {Nama} berminat, saya boleh cadangkan beberapa tarikh untuk dipilih.',
     'Assalamualaikum {PIC}.\n\n' +
     'Kami faham jadual surau sentiasa padat. Jika masa belum sesuai sekarang, tidak mengapa. ' +
