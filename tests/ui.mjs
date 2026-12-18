@@ -295,6 +295,19 @@ try {
   await nav('#/orgs'); await settle();
   check((await main()).includes('Jabatan Ujian'), '(16) tukar jenis tidak pindahkan ke tab Surau / Masjid');
 
+  // (16b) Penapis tidak dibawa antara tab; padam agensi kembali ke tab Agensi
+  await nav('#/orgs'); await settle();
+  await page.fill('#main [data-f2="oq"]', 'Surau Aktif'); await settle();
+  await nav('#/agensi'); await settle();
+  check((await main()).includes('PAWE Ujian'), '(16b) carian tab Surau dibawa ke tab Agensi');
+  const kawA = await page.locator('#main select[aria-label="Kawasan"] option').allInnerTexts();
+  check(kawA.includes('Bangi') && !kawA.includes('Gombak'), '(16b) dropdown kawasan Agensi ada kawasan surau sahaja: ' + kawA.join(','));
+  await nav('#/orgs'); await page.fill('#main [data-f2="oq"]', ''); await settle();
+  await nav('#/org/org-ag'); await settle();
+  await page.click('#main [data-act="edit-org"]'); await page.waitForSelector('#modal-root .modal');
+  await page.click('#modal-root [data-act="del-org"]'); await settle();
+  check(await page.evaluate(() => location.hash) === '#/agensi', '(16b) padam agensi tidak kembali ke tab Agensi: ' + await page.evaluate(() => location.hash));
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }
