@@ -77,6 +77,12 @@ var SURAU = (function () {
     return out.replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
+  /** Pecah template kepada bubble WhatsApp: baris yang hanya ada --- (atau lebih) jadi pemisah. Bubble kosong dibuang. */
+  function waBubbles(template, ctx) {
+    return String(template || '').split(/\n[ \t]*-{3,}[ \t]*(?=\n|$)|^[ \t]*-{3,}[ \t]*\n/).map(function (part) { return waText(part, ctx); })
+      .filter(function (s) { return s !== ''; });
+  }
+
   function mapStatus(old) {
     var B = 'Kenalan baru', S = 'Sederhana';
     switch (old) {
@@ -92,6 +98,6 @@ var SURAU = (function () {
   }
 
   return { PHASE_DAYS: PHASE_DAYS, PHASE_LABEL: PHASE_LABEL, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES,
-    planNext: planNext, waUrl: waUrl, waText: waText, mapStatus: mapStatus };
+    planNext: planNext, waUrl: waUrl, waText: waText, waBubbles: waBubbles, mapStatus: mapStatus };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SURAU; else window.SURAU = SURAU;
