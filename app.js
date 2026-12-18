@@ -10,6 +10,7 @@ var M = {
   priority: ['Segera', 'Sederhana', 'Hold'],
   assignee: ['Saya', 'Boss'],
   program: ['Suloh Percuma', 'Suloh Lanjutan', 'Projek 585'],
+  jenis: ['Surau / Masjid', 'Agensi'],
   channel: ['Call', 'WhatsApp', 'E-mel', 'Meeting', 'Surat', 'Lain-lain'],
   docType: ['Proposal', 'Surat', 'Deck', 'Quotation', 'Lain-lain'],
   docStatus: ['Draf', 'Semakan', 'Lulus', 'Dihantar'],
@@ -77,6 +78,8 @@ function withActive(fn) {
   Object.keys(V).forEach(function (k) { keep[k] = D[k]; D[k] = V[k]; });
   try { return fn(); } finally { Object.keys(keep).forEach(function (k) { D[k] = keep[k]; }); }
 }
+/** Jenis tempat; kosong / tak dikenali → Surau / Masjid. */
+function jenisOf(o) { return o && o.jenis === 'Agensi' ? 'Agensi' : 'Surau / Masjid'; }
 /** Kawasan = nilai orgs.category yang ada dalam data (tersusun). */
 function deriveMeta() { var s = {}; D.orgs.forEach(function (o) { var c = String(o.category || '').trim(); if (c) s[c] = 1; }); M.kategori = Object.keys(s).sort(function (a, b) { return a.localeCompare(b); }); }
 function sortBy(arr, key, desc) { return arr.slice().sort(function (a, b) { var x = String(a[key] || ''), y = String(b[key] || ''); return desc ? y.localeCompare(x) : x.localeCompare(y); }); }
@@ -126,6 +129,7 @@ var NAV = [
   ['dashboard', 'Dashboard', '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>'],
   ['inbox', 'Peti Conteng', '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'],
   ['orgs', 'Surau / Masjid', '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/>'],
+  ['agensi', 'Agensi', '<path d="M3 8h18v12H3zM8 8V5h8v3M3 13h18M12 12v2"/>'],
   ['pipeline', 'Pipeline Projek', '<path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z"/>'],
   ['calendar', 'Kalendar', '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'],
   ['tasks', 'Tindakan', '<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
@@ -139,6 +143,7 @@ function go() { location.hash = '#/' + Array.prototype.slice.call(arguments).map
 
 function render() {
   var cur = S.route[0], navOn = PARENT[cur] != null ? PARENT[cur] : cur;
+  if (cur === 'org' && jenisOf(orgOf(S.route[1])) === 'Agensi') navOn = 'agensi';
   $('#nav').innerHTML = withActive(function () { return NAV.map(function (n) {
     var badgeN = n[0] === 'inbox' ? D.inbox.filter(function (x) { return x.status === 'Belum disusun'; }).length : n[0] === 'tasks' ? D.tasks.filter(function (x) { return x.status !== 'Selesai'; }).length : 0;
     return '<button type="button" data-go="' + n[0] + '"' + (n[0] === navOn ? ' aria-current="page"' : '') + ' title="' + h(n[1]) + (badgeN ? ' (' + badgeN + ')' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + n[2] + '</svg><span class="nl">' + h(n[1]) + '</span>' + (badgeN ? '<span class="navcount" aria-label="' + badgeN + (n[0] === 'inbox' ? ' belum disusun' : ' belum selesai') + '">' + badgeN + '</span>' : '') + '</button>';
@@ -146,7 +151,7 @@ function render() {
   $('#app').classList.toggle('is-dash', cur === 'dashboard' || !S.route[0]);
   $('#sidefoot').textContent = 'v' + VERSION;
   paintTheme();
-  var V = { dashboard: vDash, inbox: vInbox, orgs: vOrgs, org: vOrg, pipeline: vPipe, project: vProject, meetings: vCal, meeting: vMeeting, tasks: vTasks, docs: vDocs, calendar: vCal, search: vSearch, settings: vSettings, report: vReport }[cur];
+  var V = { dashboard: vDash, inbox: vInbox, orgs: vOrgs, agensi: vOrgs, org: vOrg, pipeline: vPipe, project: vProject, meetings: vCal, meeting: vMeeting, tasks: vTasks, docs: vDocs, calendar: vCal, search: vSearch, settings: vSettings, report: vReport }[cur];
   var scoped = !V || ['dashboard', 'pipeline', 'tasks', 'calendar', 'meetings', 'report'].indexOf(cur) >= 0; V = V || vDash;
   var el = $('#main');
   try { el.innerHTML = scoped ? withActive(function () { return V.apply(null, S.route.slice(1)); }) : V.apply(null, S.route.slice(1)); }
@@ -226,11 +231,11 @@ function upcoming() {
 }
 
 function exportCSV() {
-  var cols = ['Surau / Masjid', 'Kawasan', 'Projek', 'Program', 'Status', 'Priority', 'Follow-up', 'Tindakan seterusnya', 'Tarikh program', 'Nilai (RM)', 'Aktiviti terakhir', 'PIC', 'No. telefon'];
+  var cols = ['Tempat', 'Jenis', 'Kawasan', 'Projek', 'Program', 'Status', 'Priority', 'Follow-up', 'Tindakan seterusnya', 'Tarikh program', 'Nilai (RM)', 'Aktiviti terakhir', 'PIC', 'No. telefon'];
   var esc = function (v) { v = v == null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   var rows = sortBy(D.projects, 'last_activity', true).map(function (p) {
     var o = orgOf(p.org_id) || {}, c = contactsOf(p.org_id)[0] || {};
-    return [o.name, o.category, p.title, p.program, p.status, p.priority, p.next_followup, p.next_action, p.program_date, p.value_rm, dLocal(p.last_activity), c.full_name, c.phone];
+    return [o.name, jenisOf(o), o.category, p.title, p.program, p.status, p.priority, p.next_followup, p.next_action, p.program_date, p.value_rm, dLocal(p.last_activity), c.full_name, c.phone];
   });
   var csv = '﻿' + [cols].concat(rows).map(function (r) { return r.map(esc).join(','); }).join('\r\n');
   var a = document.createElement('a');
@@ -445,7 +450,7 @@ function vSearch(q) {
   var hit = function () { return Array.prototype.slice.call(arguments).join(' ').toLowerCase().indexOf(lq) >= 0; };
   var mark = function (s) { s = String(s || ''); var i = s.toLowerCase().indexOf(lq); if (i < 0) return h(s.slice(0, 160)); var a = Math.max(0, i - 60); return (a ? '…' : '') + h(s.slice(a, i)) + '<mark class="hl">' + h(s.slice(i, i + q.length)) + '</mark>' + h(s.slice(i + q.length, i + q.length + 100)) + '…'; };
   var R = [];
-  D.orgs.forEach(function (o) { if (hit(o.name, o.notes)) R.push(['Surau / Masjid', '#/org/' + o.id, o.name, mark(o.notes || o.category)]); });
+  D.orgs.forEach(function (o) { if (hit(o.name, o.notes)) R.push([jenisOf(o), '#/org/' + o.id, o.name, mark(o.notes || o.category)]); });
   D.contacts.forEach(function (c) { if (hit(c.full_name, c.role, c.phone, c.email, (c.tags || []).join(' '))) R.push(['PIC', '#/org/' + c.org_id, c.full_name + ' · ' + orgName(c.org_id), mark([c.role, c.phone, c.email].filter(Boolean).join(' · '))]); });
   D.projects.forEach(function (p) { if (hit(p.title, p.next_action, p.program)) R.push(['Projek', '#/project/' + p.id, p.title + ' · ' + orgName(p.org_id), mark(p.next_action || p.status)]); });
   D.meetings.forEach(function (m) { if (hit(m.title, m.summary, m.decisions, m.raw_note, m.location)) R.push(['Meeting', '#/meeting/' + m.id, m.title + ' · ' + fmt(dLocal(m.meeting_at)), mark([m.summary, m.decisions, m.raw_note].filter(Boolean).join(' · '))]); });
@@ -482,12 +487,13 @@ function ta(name, val, rows, attrs) { return '<textarea name="' + name + '" rows
 function orgOptions() { return sortBy(D.orgs, 'name').map(function (o) { return [o.id, o.name]; }); }
 function projOptions(orgId) { return sortBy(D.projects.filter(function (p) { return !orgId || p.org_id === orgId; }), 'title').map(function (p) { return [p.id, (orgId ? '' : orgName(p.org_id) + ' · ') + p.title + ' (' + p.status + ')']; }); }
 
-function mOrg(o) {
-  modal(o ? 'Edit surau / masjid' : 'Surau / Masjid baharu', '<div class="fgrid">' + F('Nama *', inp('name', o && o.name, 'required'), true) + F('Kawasan', kawasanInput('category', o ? o.category : '')) + F('Alamat', inp('address', o && o.address)) + F('Catatan', ta('notes', o && o.notes, 3), true) +
+function mOrg(o, jenis) {
+  var J = o ? jenisOf(o) : (jenis === 'Agensi' ? 'Agensi' : 'Surau / Masjid');
+  modal(o ? 'Edit ' + J.toLowerCase() : J + ' baharu', '<div class="fgrid">' + F('Nama *', inp('name', o && o.name, 'required'), true) + F('Jenis', sel('jenis', M.jenis, J)) + F('Kawasan', kawasanInput('category', o ? o.category : '')) + F('Alamat', inp('address', o && o.address)) + F('Catatan', ta('notes', o && o.notes, 3), true) +
     (o ? '' : F('Nama PIC', inp('pic_name', '', 'placeholder="cth: Ustaz Ahmad (Imam)"'), true) + F('No. telefon', inp('pic_phone', '', 'type="tel" placeholder="01X-XXX XXXX"')) + F('E-mel', inp('pic_email', '', 'type="email"'))) + '</div>' +
     (o ? '' : '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="with_project" checked style="width:18px;height:18px;accent-color:var(--accent)"> Cipta projek pertama sekali ("SuLOh ' + new Date().getFullYear() + '")</label>'), 'Simpan',
     function (f) { return run(async function () {
-      var row = cleanObj({ name: f.name, category: SURAU.normKawasan(f.category, M.kategori), address: f.address, notes: f.notes });
+      var row = cleanObj({ name: f.name, jenis: f.jenis === 'Agensi' ? 'Agensi' : 'Surau / Masjid', category: SURAU.normKawasan(f.category, M.kategori), address: f.address, notes: f.notes });
       if (o) await upd('orgs', o.id, row);
       else { var r = await ins('orgs', [row]); S.newId = r[0].id;
         if (f.pic_name || f.pic_phone || f.pic_email) await ins('contacts', [cleanObj({ org_id: r[0].id, full_name: f.pic_name || 'PIC ' + f.name, phone: f.pic_phone, email: f.pic_email })]);
@@ -502,7 +508,7 @@ function mContact(orgId, c) {
     c ? { extra: '<button type="button" class="btn" style="margin-right:auto" data-act="del-contact" data-id="' + c.id + '">Padam</button>' } : null);
 }
 function mProject(orgId, p) {
-  modal(p ? 'Edit projek' : 'Projek baharu', '<div class="fgrid">' + F('Surau / Masjid *', sel('org_id', orgOptions(), p ? p.org_id : orgId, 'Pilih…', 'required'), true) + F('Tajuk projek *', inp('title', p ? p.title : '', 'required placeholder="cth: Bengkel Usolli Nov 2026"'), true) +
+  modal(p ? 'Edit projek' : 'Projek baharu', '<div class="fgrid">' + F('Surau / Masjid / Agensi *', sel('org_id', orgOptions(), p ? p.org_id : orgId, 'Pilih…', 'required'), true) + F('Tajuk projek *', inp('title', p ? p.title : '', 'required placeholder="cth: Bengkel Usolli Nov 2026"'), true) +
     F('Program', sel('program', M.program, p ? p.program : 'Suloh Percuma', '—')) + F('Keutamaan', sel('priority', M.priority, p ? p.priority : 'Sederhana')) + F('PIC dalaman', picInput('pic_dalaman', p && p.pic_dalaman)) +
     (p ? '' : F('Tarikh follow-up pertama *', inp('next_followup', addDays(today(), 3), 'type="date" required')) + F('Tindakan', inp('next_action', 'Hubungi PIC'))) +
     F('Nilai anggaran (RM)', inp('value_rm', p && p.value_rm, 'inputmode="decimal"')) + '</div>', 'Simpan',
@@ -543,7 +549,7 @@ function mMeeting(ctx, m) {
   ctx = ctx || {}; var orgId = m ? m.org_id : ctx.org || '', projId = m ? m.project_id : ctx.project || '';
   var pids = m ? participants(m.id).map(function (c) { return c.id; }) : [];
   var dt = m ? localDT(m.meeting_at) : localDT(new Date().toISOString());
-  modal(m ? 'Edit nota meeting' : 'Nota meeting', '<div class="fgrid">' + F('Surau / Masjid *', sel('org_id', orgOptions(), orgId, 'Pilih…', 'required data-dep="org"')) + F('Projek', '<select name="project_id" data-dep="proj">' + opts(projOptions(orgId), projId, '— Tiada projek —') + '</select>') +
+  modal(m ? 'Edit nota meeting' : 'Nota meeting', '<div class="fgrid">' + F('Surau / Masjid / Agensi *', sel('org_id', orgOptions(), orgId, 'Pilih…', 'required data-dep="org"')) + F('Projek', '<select name="project_id" data-dep="proj">' + opts(projOptions(orgId), projId, '— Tiada projek —') + '</select>') +
     F('Tajuk *', inp('title', m ? m.title : '', 'required placeholder="cth: Meeting HR TSG – bengkel Usolli"'), true) + F('Tarikh &amp; masa *', inp('meeting_at', dt, 'type="datetime-local" required')) + F('Lokasi / pautan', inp('location', m && m.location)) +
     '<div class="field" style="grid-column:1/-1">Peserta<div class="checks" data-dep="people">' + peopleChecks(orgId, pids) + '</div></div>' +
     F('Ringkasan perbincangan', ta('summary', m && m.summary, 4, 'placeholder="Perkara utama yang dibincangkan"'), true) + F('Keputusan', ta('decisions', m && m.decisions, 2), true) + '</div>' +
@@ -568,7 +574,7 @@ function peopleChecks(orgId, sel) { var cs = orgId ? contactsOf(orgId) : []; ret
 function actionRow(t) { t = t || {}; return '<div class="row-ed"><input name="t_desc" class="desc" placeholder="Tindakan, cth: Hantar quotation" aria-label="Tindakan" value="' + h(t.description || '') + '"><select name="t_who" aria-label="Siapa">' + opts(M.assignee, t.assignee === 'Boss' ? 'Boss' : 'Saya') + '</select><input name="t_due" type="date" aria-label="Tarikh akhir" value="' + h(t.due_date && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date) ? t.due_date : '') + '"><button type="button" class="btn sm" data-act="del-row" aria-label="Buang baris">✕</button></div>'; }
 function mLog(ctx) {
   ctx = ctx || {}; var orgId = ctx.org || '';
-  modal('Log perbualan', '<div class="fgrid">' + F('Surau / Masjid *', sel('org_id', orgOptions(), orgId, 'Pilih…', 'required data-dep="org"')) + F('Projek', '<select name="project_id" data-dep="proj">' + opts(projOptions(orgId), ctx.project || '', '— Tiada projek —') + '</select>') +
+  modal('Log perbualan', '<div class="fgrid">' + F('Surau / Masjid / Agensi *', sel('org_id', orgOptions(), orgId, 'Pilih…', 'required data-dep="org"')) + F('Projek', '<select name="project_id" data-dep="proj">' + opts(projOptions(orgId), ctx.project || '', '— Tiada projek —') + '</select>') +
     F('Dengan siapa', '<select name="contact_id" data-dep="contact">' + opts(orgId ? contactsOf(orgId).map(function (c) { return [c.id, c.full_name]; }) : [], '', '—') + '</select>') + F('Saluran', sel('channel', M.channel, 'WhatsApp')) +
     F('Apa yang berlaku *', ta('summary', '', 3, 'required placeholder="cth: Call En Ahmad, setuju semak draf proposal"'), true) + F('Tarikh', inp('happened', today(), 'type="date"')) + F('Follow-up seterusnya', inp('next_followup', '', 'type="date"')) + '</div><div data-fu-box>' + followupBox(ctx.project) + '</div><div class="sub">Jika projek dipilih, tarikh follow-up projek dikemas kini.</div>', 'Simpan log',
     function (f) { var p = f.project_id && projOf(f.project_id), fu = f.as_followup && p ? followupPatch(p, f.next_followup) : null; return run(async function () {
@@ -602,7 +608,7 @@ function docPer(t, v) {
 function mDoc(ctx, d) {
   ctx = ctx || {}; var orgId = d ? d.org_id : ctx.org || '', projId = d ? d.project_id : ctx.project || '';
   var types = d ? [d.doc_type] : [ctx.type || 'Proposal'];
-  var body = '<div class="fgrid">' + F('Surau / Masjid *', sel('org_id', orgOptions(), orgId, 'Pilih…', 'required data-dep="org"')) + F('Projek', '<select name="project_id" data-dep="proj">' + opts(projOptions(orgId), projId, '— Tiada projek —') + '</select>') +
+  var body = '<div class="fgrid">' + F('Surau / Masjid / Agensi *', sel('org_id', orgOptions(), orgId, 'Pilih…', 'required data-dep="org"')) + F('Projek', '<select name="project_id" data-dep="proj">' + opts(projOptions(orgId), projId, '— Tiada projek —') + '</select>') +
     (d ? '' : '<div class="field" style="grid-column:1/-1">Jenis * <span class="sub">(tanda lebih daripada satu jika dihantar serentak)</span><div class="checks" data-doctypes>' + M.docType.map(function (t) { return '<label><input type="checkbox" name="types" data-multi="1" value="' + t + '"' + (types.indexOf(t) >= 0 ? ' checked' : '') + '>' + t + '</label>'; }).join('') + '</div></div>') +
     F('Status', sel('status', M.docStatus, d ? d.status : 'Draf')) + F('Tarikh dihantar', inp('sent_at', d && d.sent_at, 'type="date"')) + F('Cara hantar', sel('sent_method', M.sentMethod, d && d.sent_method, '—')) + F('Tarikh akhir', inp('due_date', d && d.due_date, 'type="date"')) + '</div>' +
     '<div data-perbox style="display:flex;flex-direction:column;gap:10px">' + types.map(function (t) { return docPer(t, d); }).join('') + '</div>';
@@ -675,7 +681,7 @@ function act(d, t) {
   if (a === 'conteng') mConteng();
   else if (a === 'meeting') mMeeting({ org: d.org, project: d.project });
   else if (a === 'log') mLog({ org: d.org, project: d.project });
-  else if (a === 'new-org') mOrg();
+  else if (a === 'new-org') mOrg(null, d.jenis);
   else if (a === 'edit-org') mOrg(orgOf(d.id));
   else if (a === 'new-contact') mContact(d.org);
   else if (a === 'new-project') mProject(d.org);
@@ -691,7 +697,7 @@ function act(d, t) {
   else if (a === 'reload') reload(TABLES).then(function () { toast('Data dimuat semula'); });
   else if (a === 'copy-all') copyText(claudePrompt(D.inbox.filter(function (x) { return x.status === 'Belum disusun'; })));
   else if (a === 'logout') sb.auth.signOut().then(function () { location.hash = ''; location.reload(); });
-  else if (a === 'del-org') confirmDel('surau / masjid ini beserta semua PIC, projek, meeting, log dan dokumennya', function () { run(function () { return del('orgs', 'id', d.id); }, 'Surau / Masjid dipadam').then(function (ok) { if (ok) { closeModal(); go('orgs'); } }); });
+  else if (a === 'del-org') { var dJ = jenisOf(orgOf(d.id)); confirmDel(dJ.toLowerCase() + ' ini beserta semua PIC, projek, meeting, log dan dokumennya', function () { run(function () { return del('orgs', 'id', d.id); }, dJ + ' dipadam').then(function (ok) { if (ok) { closeModal(); go(dJ === 'Agensi' ? 'agensi' : 'orgs'); } }); }); }
   else if (a === 'del-contact') confirmDel('PIC ini', function () { run(function () { return del('contacts', 'id', d.id); }, 'PIC dipadam', ['contacts', 'meeting_contacts']).then(function (ok) { if (ok) closeModal(); }); });
   else if (a === 'del-project') confirmDel('projek ini beserta tindakannya', function () { var p = projOf(d.id); run(function () { return del('projects', 'id', d.id); }, 'Projek dipadam').then(function (ok) { if (ok) { closeModal(); go('org', p.org_id); } }); });
   else if (a === 'del-task') confirmDel('tindakan ini', function () { run(function () { return del('tasks', 'id', d.id); }, 'Dipadam', ['tasks']).then(function (ok) { if (ok) closeModal(); }); });

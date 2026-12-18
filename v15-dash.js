@@ -77,7 +77,7 @@ function kpis() {
   var open = D.projects.filter(function (p) { return !closed(p); });
   var lockedM = sumRM(wonM), tgt = getTarget();
   return {
-    orgs: D.orgs.length, orgsNewM: D.orgs.filter(function (o) { return dLocal(o.created_at) >= r[0]; }).length,
+    orgs: D.orgs.length, orgsA: D.orgs.filter(function (o) { return jenisOf(o) === 'Agensi'; }).length, orgsNewM: D.orgs.filter(function (o) { return dLocal(o.created_at) >= r[0]; }).length,
     forecast: D.projects.reduce(function (s, p) { return s + (closed(p) && p.status !== 'Confirm' ? 0 : (ODDS[p.status] || 0) * (Number(p.value_rm) || 0)); }, 0),
     openVal: sumRM(open), openN: open.length,
     lockedM: lockedM, lockedN: wonM.length, lockedPct: Math.round(lockedM / tgt * 100), target: tgt,
@@ -160,7 +160,7 @@ function vDash() {
     '<div class="filters"><button type="button" class="btn" data-act="copy-summary">' + IC.copy + 'Salin ringkasan</button></div></header>' +
     '<div class="dash">' + wlPanel() + '<div class="dash-main">' +
     '<div class="kcards">' +
-    card('k-black', IC.build, 'Jumlah Surau / Masjid', K.orgs, K.orgsNewM ? '+' + K.orgsNewM + ' baharu bulan ini' : K.openN + ' projek terbuka', '', '#/orgs') +
+    card('k-black', IC.build, 'Jumlah tempat', K.orgs, K.orgsNewM ? '+' + K.orgsNewM + ' baharu bulan ini' : K.openN + ' projek terbuka', '<span class="kc-s kc-split">' + (K.orgs - K.orgsA) + ' surau / masjid · ' + K.orgsA + ' agensi</span>', '#/orgs') +
     card('k-lime', IC.trend, 'Ramalan', rmK(K.forecast), 'nilai × peluang setiap peringkat', '', '#/pipeline') +
     card('k-blue', IC.trophy, 'Dikunci · ' + BULAN[now.getMonth()], rmK(K.lockedM), K.lockedPct + '% daripada sasaran ' + rmK(K.target) + ' · ' + K.lockedN + ' projek', '<span class="kbar"><i style="width:' + Math.min(100, K.lockedPct) + '%"></i></span>', '#/report') +
     card('k-white', IC.target, 'Kadar Berjaya', K.rate + '%', K.won + ' daripada ' + K.closed + ' projek ditutup', '', '#/report') + '</div>' +
@@ -214,7 +214,7 @@ function vReport() {
     (upc.length ? '<table class="tbl" style="margin-top:8px"><thead><tr><th>Tarikh program</th><th>Surau / Masjid</th><th>Program</th><th style="text-align:right">Nilai</th></tr></thead><tbody>' + upc.map(function (p) { return '<tr><td class="mono">' + fmt(p.program_date) + '</td><td>' + link('org', p.org_id, orgName(p.org_id)) + '</td><td>' + h(p.program || '—') + '</td><td class="mono" style="text-align:right">' + rm(p.value_rm) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="sub">Tiada program Confirm dijadualkan 3 bulan depan.</div>') + '</section>' +
     '<div class="row"><section class="card" style="flex:1 1 360px"><h2>Sebab ditolak · ' + h(P.label) + '</h2>' + (rk.length ? rk.map(function (k) { return bar(k, reasons[k], rmax, 'var(--red)'); }).join('') : '<div class="empty">Tiada reject dalam tempoh ini</div>') + '</section>' +
     '<section class="card" style="flex:1 1 360px"><h2>Taburan status <span class="tag">semasa</span></h2>' + stc.map(function (x) { return bar(x[0], x[1], smax, DOT[x[0]]); }).join('') + '</section></div>' +
-    '<section class="card"><h2>Prestasi ikut kawasan · ' + h(P.label) + '</h2><div class="scroll"><table class="tbl"><thead><tr><th>Kawasan</th><th>Surau / Masjid</th><th>Confirm</th><th>Reject</th><th>Kadar confirm</th><th style="text-align:right">RM dikunci</th></tr></thead><tbody>' +
+    '<section class="card"><h2>Prestasi ikut kawasan · ' + h(P.label) + '</h2><div class="scroll"><table class="tbl"><thead><tr><th>Kawasan</th><th>Tempat</th><th>Confirm</th><th>Reject</th><th>Kadar confirm</th><th style="text-align:right">RM dikunci</th></tr></thead><tbody>' +
     kawasanRows().map(function (r) { var ids = r.ids, w = cur.won.filter(function (p) { return ids.indexOf(p.org_id) >= 0; }), l = cur.lost.filter(function (p) { return ids.indexOf(p.org_id) >= 0; });
       return '<tr' + (r.rest ? ' class="krest"' : '') + '><td>' + (r.rest ? h(r.label) : '<b>' + h(r.label) + '</b>') + '</td><td class="mono">' + ids.length + '</td><td class="mono" style="color:var(--green)">' + w.length + '</td><td class="mono" style="color:var(--red)">' + l.length + '</td><td class="mono">' + (w.length + l.length ? Math.round(w.length / (w.length + l.length) * 100) : 0) + '%</td><td class="mono" style="text-align:right">' + rm(sumRM(w)) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
     '<section class="card"><h2>Senyap lebih 30 hari <span class="tag">semasa</span> <span class="sub">' + silent.length + ' projek perlu dihubungi semula</span></h2>' + (silent.length ? silent.slice(0, 30).map(function (p) { return '<a class="listrow" href="#/org/' + p.org_id + '?p=' + p.id + '" style="text-decoration:none;color:var(--ink)"><span style="flex:1"><b>' + h(orgName(p.org_id)) + '</b> <span class="sub">' + h(p.title) + '</span></span>' + sB(p.status) + '<span class="mono sub">' + daysSince(p.last_activity) + ' hari</span></a>'; }).join('') : '<div class="empty">Tiada</div>') + '</section>';
