@@ -492,13 +492,13 @@ function mOrg(o, jenis) {
   modal(o ? 'Edit ' + J.toLowerCase() : J + ' baharu', '<div class="fgrid">' + F('Nama *', inp('name', o && o.name, 'required'), true) + F('Jenis', sel('jenis', M.jenis, J)) + F('Kawasan', kawasanInput('category', o ? o.category : '')) + F('Alamat', inp('address', o && o.address)) + F('Catatan', ta('notes', o && o.notes, 3), true) +
     (o ? '' : F('Nama PIC', inp('pic_name', '', 'placeholder="cth: Ustaz Ahmad (Imam)"'), true) + F('No. telefon', inp('pic_phone', '', 'type="tel" placeholder="01X-XXX XXXX"')) + F('E-mel', inp('pic_email', '', 'type="email"'))) + '</div>' +
     (o ? '' : '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="with_project" checked style="width:18px;height:18px;accent-color:var(--accent)"> Cipta projek pertama sekali ("SuLOh ' + new Date().getFullYear() + '")</label>'), 'Simpan',
-    function (f) { return run(async function () {
-      var row = cleanObj({ name: f.name, jenis: f.jenis === 'Agensi' ? 'Agensi' : 'Surau / Masjid', category: SURAU.normKawasan(f.category, M.kategori), address: f.address, notes: f.notes });
+    function (f) { var nJ = f.jenis === 'Agensi' ? 'Agensi' : 'Surau / Masjid'; return run(async function () {
+      var row = cleanObj({ name: f.name, jenis: nJ, category: SURAU.normKawasan(f.category, M.kategori), address: f.address, notes: f.notes });
       if (o) await upd('orgs', o.id, row);
       else { var r = await ins('orgs', [row]); S.newId = r[0].id;
         if (f.pic_name || f.pic_phone || f.pic_email) await ins('contacts', [cleanObj({ org_id: r[0].id, full_name: f.pic_name || 'PIC ' + f.name, phone: f.pic_phone, email: f.pic_email })]);
         if (f.with_project) await ins('projects', [{ org_id: r[0].id, title: 'SuLOh ' + new Date().getFullYear(), program: 'Suloh Percuma', next_followup: addDays(today(), 3), next_action: 'Hubungi PIC' }]); }
-    }, 'Disimpan').then(function (ok) { if (ok) { closeModal(); if (!o && S.newId) go('org', S.newId); } }); },
+    }, !o ? 'Disimpan dalam tab ' + nJ : (nJ !== J ? 'Disimpan, kini dalam tab ' + nJ : 'Disimpan')).then(function (ok) { if (ok) { closeModal(); if (!o && S.newId) go('org', S.newId); } }); },
     o ? { extra: '<button type="button" class="btn" style="margin-right:auto" data-act="del-org" data-id="' + o.id + '">Padam</button>' } : null);
 }
 function mContact(orgId, c) {

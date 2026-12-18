@@ -308,6 +308,35 @@ try {
   await page.click('#modal-root [data-act="del-org"]'); await settle();
   check(await page.evaluate(() => location.hash) === '#/agensi', '(16b) padam agensi tidak kembali ke tab Agensi: ' + await page.evaluate(() => location.hash));
 
+  // (16c) Pilih jenis berbeza dari tab semasa: simpan ke tempat betul, toast jelas
+  const toastTxt = async () => (await page.locator('.toast').last().innerText().catch(() => ''));
+  const lands = async (name, J, tag) => {
+    const jj = await page.evaluate((n) => (window.__MOCK.orgs.find((o) => o.name === n) || {}).jenis, name);
+    check(jj === J, tag + ' disimpan sebagai ' + jj);
+    const tab = J === 'Agensi' ? 'agensi' : 'orgs', other = J === 'Agensi' ? 'orgs' : 'agensi';
+    check((await page.locator('#nav [data-go="' + tab + '"][aria-current="page"]').count()) === 1, tag + ' profil tidak aktifkan tab ' + tab);
+    await nav('#/' + tab); await settle(); check((await main()).includes(name), tag + ' tiada dalam tab ' + tab);
+    await nav('#/' + other); await settle(); check(!(await main()).includes(name), tag + ' tersalah masuk tab ' + other);
+  };
+  await nav('#/orgs'); await settle(); await page.click('#main [data-act="new-org"]'); await page.waitForSelector('#modal-root .modal');
+  check((await page.locator('#modal-root [name="jenis"]').inputValue()) === 'Surau / Masjid', '(16c) borang tab Surau tidak default Surau / Masjid');
+  const jOpts = await page.locator('#modal-root [name="jenis"] option').allInnerTexts();
+  check(jOpts.includes('Surau / Masjid') && jOpts.includes('Agensi'), '(16c) pilihan jenis tak lengkap: ' + jOpts.join(','));
+  await page.fill('#modal-root [name="name"]', 'Jabatan Silang'); await page.selectOption('#modal-root [name="jenis"]', 'Agensi');
+  await page.click('#modal-root [type="submit"]'); await settle();
+  check(/tab Agensi/.test(await toastTxt()), '(16c) toast tak beritahu tab Agensi: ' + await toastTxt());
+  await lands('Jabatan Silang', 'Agensi', '(16c) tab Surau→Agensi');
+  await nav('#/agensi'); await settle(); await page.click('#main [data-act="new-org"]'); await page.waitForSelector('#modal-root .modal');
+  await page.fill('#modal-root [name="name"]', 'Surau Silang'); await page.selectOption('#modal-root [name="jenis"]', 'Surau / Masjid');
+  await page.click('#modal-root [type="submit"]'); await settle();
+  check(/tab Surau \/ Masjid/.test(await toastTxt()), '(16c) toast tak beritahu tab Surau / Masjid: ' + await toastTxt());
+  await lands('Surau Silang', 'Surau / Masjid', '(16c) tab Agensi→Surau');
+  const sid = await page.evaluate(() => window.__MOCK.orgs.find((o) => o.name === 'Surau Silang').id);
+  await nav('#/org/' + sid); await settle(); await page.click('#main [data-act="edit-org"]'); await page.waitForSelector('#modal-root .modal');
+  await page.selectOption('#modal-root [name="jenis"]', 'Agensi'); await page.click('#modal-root [type="submit"]'); await settle();
+  check(/tab Agensi/.test(await toastTxt()), '(16c) toast edit tukar jenis tak jelas: ' + await toastTxt());
+  await lands('Surau Silang', 'Agensi', '(16c) edit Surau→Agensi');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }
