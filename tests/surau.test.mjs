@@ -87,3 +87,17 @@ test('emoji kekal dalam pautan WhatsApp', () => {
   assert.ok(href.startsWith('https://api.whatsapp.com/send?phone=60123456789&text='));
   assert.equal(decodeURIComponent(new URL(href).searchParams.get('text')), t);
 });
+
+test('jadual ikut program', () => {
+  assert.deepEqual(S.phaseDays('Projek 585'), [0, 7, 14, 21, 30]);
+  assert.deepEqual(S.phaseDays('Suloh Lanjutan'), [0, 3, 7, 14, 30]);
+  assert.deepEqual(S.phaseDays(null), [0, 3, 7, 14, 30]);
+  assert.equal(S.phaseLabel('Projek 585')[3], 'Hari ke-21');
+  assert.equal(S.phaseLabel('Projek 585')[0], 'Hubungan pertama');
+  assert.equal(S.progKey('xyz'), 'Suloh Percuma');
+  assert.deepEqual(S.planNext('2026-12-01', 0, '2026-12-01', 'Projek 585'), { fasa: 1, next_followup: '2026-12-08', next_action: 'Follow-up Hari ke-7' });
+  // tukar program di tengah kitaran: fasa kekal, tarikh ikut jadual baharu
+  assert.deepEqual(S.planNext('2026-12-01', 2, '2026-12-15', 'Projek 585'), { fasa: 3, next_followup: '2026-12-22', next_action: 'Follow-up Hari ke-21' });
+  assert.equal(S.waText('Video: {LinkVideo2}\nOk', {}), 'Ok');
+  assert.equal(S.waText('Video: {LinkVideo2}', { link_video2: 'https://v/2' }), 'Video: https://v/2');
+});

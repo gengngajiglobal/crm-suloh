@@ -2,6 +2,12 @@
 var SURAU = (function () {
   var PHASE_DAYS = [0, 3, 7, 14, 30];
   var PHASE_LABEL = ['Hubungan pertama', 'Hari ke-3', 'Hari ke-7', 'Hari ke-14', 'Hari ke-30'];
+  var PROGRAMS = ['Suloh Percuma', 'Suloh Lanjutan', 'Projek 585'];
+  var DAYS_BY_PROGRAM = { 'Suloh Percuma': PHASE_DAYS, 'Suloh Lanjutan': PHASE_DAYS, 'Projek 585': [0, 7, 14, 21, 30] };
+  /** Program yang dikenali; null / tak dikenali → Suloh Percuma. */
+  function progKey(program) { return PROGRAMS.indexOf(program) >= 0 ? program : PROGRAMS[0]; }
+  function phaseDays(program) { return DAYS_BY_PROGRAM[progKey(program)].slice(); }
+  function phaseLabel(program) { return phaseDays(program).map(function (d, i) { return i === 0 ? 'Hubungan pertama' : 'Hari ke-' + d; }); }
 
   var DEFAULT_TEMPLATES = [
     'Assalamualaikum {PIC}.\n\n' +
@@ -36,13 +42,13 @@ var SURAU = (function () {
   function fmt(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function addDays(iso, n) { var d = parse(iso); d.setDate(d.getDate() + n); return fmt(d); }
 
-  function planNext(approachIso, fasa, todayIso) {
-    var approach = approachIso || todayIso;
+  function planNext(approachIso, fasa, todayIso, program) {
+    var approach = approachIso || todayIso, DAYS = phaseDays(program), LABEL = phaseLabel(program);
     var k = fasa + 1;
     if (k >= 5) return { fasa: 5, next_followup: addDays(todayIso, 30), next_action: 'Kitaran tamat: tentukan Potensi / Reject' };
-    var due = addDays(approach, PHASE_DAYS[k]);
-    var min = addDays(todayIso, PHASE_DAYS[k] - PHASE_DAYS[k - 1]);
-    return { fasa: k, next_followup: due > min ? due : min, next_action: 'Follow-up ' + PHASE_LABEL[k] };
+    var due = addDays(approach, DAYS[k]);
+    var min = addDays(todayIso, DAYS[k] - DAYS[k - 1]);
+    return { fasa: k, next_followup: due > min ? due : min, next_action: 'Follow-up ' + LABEL[k] };
   }
 
   function normPhone(s) {
@@ -64,8 +70,8 @@ var SURAU = (function () {
   }
 
   var TAGS = { PIC: 'pic', Pemilik: 'pemilik', Nama: 'nama', Kawasan: 'kawasan', JumlahConfirm: 'jumlah_confirm',
-    LinkKK: 'link_kk', LinkVideo: 'link_video', LinkPoster: 'link_poster' };
-  var LINK_TAGS = ['LinkKK', 'LinkVideo', 'LinkPoster'];
+    LinkKK: 'link_kk', LinkVideo: 'link_video', LinkVideo2: 'link_video2', LinkPoster: 'link_poster' };
+  var LINK_TAGS = ['LinkKK', 'LinkVideo', 'LinkVideo2', 'LinkPoster'];
 
   function waText(template, ctx) {
     ctx = ctx || {};
@@ -106,7 +112,7 @@ var SURAU = (function () {
     }
   }
 
-  return { PHASE_DAYS: PHASE_DAYS, PHASE_LABEL: PHASE_LABEL, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES,
+  return { PHASE_DAYS: PHASE_DAYS, PHASE_LABEL: PHASE_LABEL, PROGRAMS: PROGRAMS, progKey: progKey, phaseDays: phaseDays, phaseLabel: phaseLabel, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES,
     planNext: planNext, waUrl: waUrl, waText: waText, waBubbles: waBubbles, normKawasan: normKawasan, mapStatus: mapStatus };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SURAU; else window.SURAU = SURAU;
