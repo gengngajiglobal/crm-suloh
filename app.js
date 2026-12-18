@@ -576,7 +576,7 @@ function mLog(ctx) {
       await ins('interactions', [cleanObj({ org_id: f.org_id, project_id: f.project_id, contact_id: f.contact_id, channel: f.channel, summary: f.summary, happened_at: when, next_followup: f.next_followup })]);
       if (fu) await upd('projects', f.project_id, fu);
       else if (f.project_id && f.next_followup) await upd('projects', f.project_id, { next_followup: f.next_followup });
-    }, fu ? 'Log disimpan · ' + fasaText(fu) : 'Log disimpan', ['interactions', 'projects']).then(function (ok) { if (ok) closeModal(); }); });
+    }, fu ? 'Log disimpan · ' + fasaText({ fasa: fu.fasa, program: p.program }) : 'Log disimpan', ['interactions', 'projects']).then(function (ok) { if (ok) closeModal(); }); });
 }
 function prioPick(name, val) { return '<div class="seg" role="radiogroup" aria-label="Keutamaan">' + M.priority.map(function (x) { return '<label class="segopt"><input type="radio" name="' + name + '" value="' + x + '"' + (x === val ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div>'; }
 function mTask(ctx, x) {
