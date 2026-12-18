@@ -80,11 +80,11 @@ try {
   await nav('#/project/p-a'); await settle();
   t = await main();
   check(t.includes('Fasa 2 · Hari ke-7'), '(3) badge "Fasa 2 · Hari ke-7" tiada');
-  const waBtn = page.locator('#main a[href^="https://wa.me/"]', { hasText: 'WhatsApp fasa 2' });
+  const waBtn = page.locator('#main a[href^="https://api.whatsapp.com/send?phone="]', { hasText: 'WhatsApp fasa 2' });
   check((await waBtn.count()) === 1, '(3) butang "WhatsApp fasa 2" tiada');
-  const waText = async () => { const href = await waBtn.first().getAttribute('href'); return decodeURIComponent(href.split('?text=')[1] || ''); };
+  const waText = async () => { const href = await waBtn.first().getAttribute('href'); return decodeURIComponent(href.split('&text=')[1] || ''); };
   if (await waBtn.count()) {
-    check((await waBtn.first().getAttribute('href')).startsWith('https://wa.me/60123456789?text='), '(3) nombor wa.me salah');
+    check((await waBtn.first().getAttribute('href')).startsWith('https://api.whatsapp.com/send?phone=60123456789&text='), '(3) nombor wa.me salah');
     const msg = await waText();
     check(msg.includes('Ust Ahmad') && msg.includes('Surau Aktif Zul'), '(3) mesej tiada PIC / nama surau');
     check(!msg.includes('{LinkVideo}') && !msg.includes('Video testimoni:'), '(3) baris video kekal tanpa pautan: ' + msg);
@@ -219,7 +219,7 @@ try {
   const bub = page.locator('#main [data-wa-bubble]');
   check((await bub.count()) === 3, '(14) butang bubble = ' + (await bub.count()) + ' (jangka 3)');
   if ((await bub.count()) === 3) {
-    const txt = async (i) => decodeURIComponent((await bub.nth(i).getAttribute('href')).split('?text=')[1] || '');
+    const txt = async (i) => decodeURIComponent((await bub.nth(i).getAttribute('href')).split('&text=')[1] || '');
     check((await txt(0)) === 'Salam Ust Ahmad.' && (await txt(1)) === 'Saya Zul dari SuLOh.' && (await txt(2)) === 'Terima kasih', '(14) teks bubble salah: ' + [await txt(0), await txt(1), await txt(2)].join(' | '));
     await page.evaluate(() => { window.open = () => null; document.addEventListener('click', (e) => { if (e.target.closest('[data-wa-bubble]')) e.preventDefault(); }, true); });
     await bub.nth(0).click(); await page.waitForTimeout(100);

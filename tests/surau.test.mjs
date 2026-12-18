@@ -18,15 +18,15 @@ test('planNext', () => {
 });
 
 test('waUrl', () => {
-  assert.equal(S.waUrl('012-000 1003'), 'https://wa.me/60120001003');
+  assert.equal(S.waUrl('012-000 1003'), 'https://api.whatsapp.com/send?phone=60120001003');
   assert.equal(S.waUrl('03-8925 8694'), '');
   assert.equal(S.waUrl(''), '');
   assert.equal(S.waUrl(null), '');
-  assert.equal(S.waUrl('+60 12-345 6789'), 'https://wa.me/60123456789');
+  assert.equal(S.waUrl('+60 12-345 6789'), 'https://api.whatsapp.com/send?phone=60123456789');
   assert.equal(S.waUrl('9999'), '');
-  assert.equal(S.waUrl('Ust Ali\n60123456789'), 'https://wa.me/60123456789');
-  assert.equal(S.waUrl('012-345 6789 / 019-876 5432'), 'https://wa.me/60123456789');
-  assert.equal(S.waUrl('12-345 6789'), 'https://wa.me/60123456789');
+  assert.equal(S.waUrl('Ust Ali\n60123456789'), 'https://api.whatsapp.com/send?phone=60123456789');
+  assert.equal(S.waUrl('012-345 6789 / 019-876 5432'), 'https://api.whatsapp.com/send?phone=60123456789');
+  assert.equal(S.waUrl('12-345 6789'), 'https://api.whatsapp.com/send?phone=60123456789');
 });
 
 test('waText', () => {
@@ -79,4 +79,11 @@ test('normKawasan', () => {
   assert.equal(S.normKawasan('', ada), 'Lain-Lain');
   assert.equal(S.normKawasan(null, ada), 'Lain-Lain');
   assert.equal(S.normKawasan('lain-lain', []), 'Lain-Lain');
+});
+
+test('emoji kekal dalam pautan WhatsApp', () => {
+  const t = 'Terima kasih 😊🙏';
+  const href = S.waUrl('012-345 6789') + '&text=' + encodeURIComponent(t);
+  assert.ok(href.startsWith('https://api.whatsapp.com/send?phone=60123456789&text='));
+  assert.equal(decodeURIComponent(new URL(href).searchParams.get('text')), t);
 });

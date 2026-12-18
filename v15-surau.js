@@ -53,14 +53,14 @@ function waCtx(p, c, links) {
   return { pic: c ? c.full_name : '', pemilik: p.pic_dalaman || '', nama: o.name || '', kawasan: o.category || '', jumlah_confirm: jumlahConfirm(),
     link_kk: L.link_kk, link_video: L.link_video, link_poster: L.link_poster };
 }
-/** Pautan wa.me bagi setiap bubble mesej fasa semasa projek. [] jika tiada nombor mudah alih sah. */
+/** Pautan WhatsApp (api.whatsapp.com/send, bukan wa.me: lencongan wa.me merosakkan emoji) bagi setiap bubble mesej fasa semasa projek. [] jika tiada nombor mudah alih sah. */
 function waHrefs(p, c) {
   c = c || mainContact(p.org_id);
   var u = SURAU.waUrl(c && c.phone); if (!u) return [];
   var B = SURAU.waBubbles(waTemplate(p.fasa), waCtx(p, c));
-  return B.length ? B.map(function (b) { return u + '?text=' + encodeURIComponent(b); }) : [u];
+  return B.length ? B.map(function (b) { return u + '&text=' + encodeURIComponent(b); }) : [u];
 }
-/** Pautan wa.me bubble pertama ('' jika tiada nombor sah). Butang bernombor ada di waButton. */
+/** Pautan WhatsApp bubble pertama ('' jika tiada nombor sah). Butang bernombor ada di waButton. */
 function waHref(p, c) { return waHrefs(p, c)[0] || ''; }
 // Bubble yang dah ditekan hari ini (disimpan dalam pelayar, kosong semula esok).
 function waSentKey(p) { return 'wab:' + p.id + ':' + Math.min(fasaOf(p), 4); }
