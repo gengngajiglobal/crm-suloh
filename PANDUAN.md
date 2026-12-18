@@ -41,7 +41,7 @@ Ada 6 status. Peraturannya:
 | Status | Peraturan |
 |---|---|
 | Kenalan baru | Wajib ada tarikh follow-up. Surau yang baru dihubungi atau belum berminat, termasuk yang sedang di-follow-up |
-| Berminat | Wajib ada tarikh follow-up. Boleh isi tarikh dan masa meeting; kalau diisi, ia masuk Kalendar |
+| Potensi | Wajib ada tarikh follow-up. Boleh isi tarikh dan masa meeting; kalau diisi, ia masuk Kalendar |
 | Tunggu lulus | Wajib ada tarikh follow-up |
 | Confirm | Wajib isi program dan tarikh program. Tarikh follow-up dibuang |
 | Selesai | Program dah siap. Tiada follow-up |
@@ -54,8 +54,8 @@ Tukar status melalui butang **Tukar status** di halaman projek.
 | Status lama | Status sekarang |
 |---|---|
 | Belum hubungi, Kena call, Tunggu balasan, Follow-up | Kenalan baru |
-| Positif | Berminat |
-| KIV | Berminat (keutamaan Hold) |
+| Positif | Potensi |
+| KIV | Potensi (keutamaan Hold) |
 | Confirm | Confirm |
 | Selesai | Selesai |
 | Ditolak, Nombor invalid | Reject |
@@ -70,7 +70,7 @@ Follow-up dibuat ikut fasa, dikira dari tarikh approach: hari 3, hari 7, hari 14
 
 - Bila buka **Log perbualan**, ada kotak "Rekod sebagai follow-up ...". Kalau ditanda, projek bergerak ke fasa seterusnya dan tarikh follow-up seterusnya diisi sendiri.
 - Kalau surau tiada tarikh approach, tarikh hari ini dipakai dan fasa seterusnya dikira dari situ.
-- Selepas fasa 4 (hari ke-30), sistem tulis "Kitaran tamat". Masa itu putuskan sama ada tukar ke Berminat atau Reject.
+- Selepas fasa 4 (hari ke-30), sistem tulis "Kitaran tamat". Masa itu putuskan sama ada tukar ke Potensi atau Reject.
 
 ### WhatsApp bertemplat
 

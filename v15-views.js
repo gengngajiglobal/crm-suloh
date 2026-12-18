@@ -26,7 +26,7 @@ vOrgs = function () {
 // ---------- Surau / Masjid: profil ----------
 function stageAt(pid, at) {
   var logs = D.interactions.filter(function (x) { return x.project_id === pid && x.channel === 'Status' && String(x.happened_at) <= String(at); }).sort(function (a, b) { return String(b.happened_at).localeCompare(String(a.happened_at)); });
-  for (var i = 0; i < logs.length; i++) { var m = /Status → ([^(·\n]+)/.exec(logs[i].summary || ''); if (m) { var s = m[1].trim(); return SC[s] ? s : ({ 'Baru': 'Kenalan baru', 'Need to Call': 'Kenalan baru', 'Meeting': 'Berminat', 'Waiting Proposal': 'Berminat', 'Follow Up': 'Tunggu lulus', 'Done': 'Selesai' })[s] || null; } }
+  for (var i = 0; i < logs.length; i++) { var m = /Status → ([^(·\n]+)/.exec(logs[i].summary || ''); if (m) { var s = m[1].trim(); return SC[s] ? s : ({ 'Baru': 'Kenalan baru', 'Need to Call': 'Kenalan baru', 'Meeting': 'Potensi', 'Waiting Proposal': 'Potensi', 'Follow Up': 'Tunggu lulus', 'Done': 'Selesai', 'Berminat': 'Potensi' })[s] || null; } }
   var p = projOf(pid); return p && logs.length === 0 ? null : null;
 }
 var AKIND = { M: ['meet', IC.people], L: ['fu', IC.chat], S: ['prog', IC.flag], D: ['doc', IC.doc], T: ['task', IC.task] };
@@ -124,7 +124,7 @@ function pipeList() {
 vCal = function () {
   if (!S.cal) { var n = new Date(); S.cal = [n.getFullYear(), n.getMonth()]; }
   var tab = S.f.ctab || 'month', y = S.cal[0], m = S.cal[1], t = today();
-  var K = { meet: ['--purple-bg', '--purple', 'Meeting'], prog: ['--green-bg', '--green', 'Program'], fup: ['--blue-bg', '--blue', 'Follow-up'] };
+  var K = { meet: ['--red-bg', '--red', 'Meeting'], prog: ['--green-bg', '--green', 'Program'], fup: ['--blue-bg', '--blue', 'Follow-up'] };
   var legend = '<div class="filters" style="gap:16px;font-size:0.8125rem;color:var(--soft)">' + Object.keys(K).map(function (k) { return '<span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:' + cv(K[k][1]) + '"></span>' + K[k][2] + '</span>'; }).join('') + '</div>';
   var nMeet = D.meetings.filter(function (x) { var d = dLocal(x.meeting_at); return d.slice(0, 7) === y + '-' + pad(m + 1); }).length;
   var hdr = header(nMeet + ' meeting pada ' + BULAN[m] + ' ' + y, 'Kalendar', (tab === 'month' ? '<button class="btn" data-cal="-1" aria-label="Bulan sebelum">‹</button><span style="font-weight:700;min-width:130px;text-align:center">' + BULAN[m] + ' ' + y + '</span><button class="btn" data-cal="1" aria-label="Bulan seterusnya">›</button>' : '') + '<button class="btn black" data-act="meeting">+ Meeting</button>') + tabs('ctab', [['month', 'Bulan'], ['agenda', 'Agenda']], tab) + legend;

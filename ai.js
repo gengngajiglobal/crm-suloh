@@ -129,7 +129,7 @@ async function rvSave(f, form) {
         patch.status = st;
         if (M.closed.indexOf(st) >= 0) { patch.next_followup = null; patch.next_action = null; }
         if (st === 'Reject') patch.reject_reason = f.u_reason || 'Lain-lain';
-        if (st === 'Berminat' && kind === 'meeting' && !f.u_followup) patch.next_followup = dLocal(new Date(f.m_at || new Date()).toISOString());
+        if (st === 'Potensi' && kind === 'meeting' && !f.u_followup) patch.next_followup = dLocal(new Date(f.m_at || new Date()).toISOString());
       }
       await upd('projects', projId, patch);
       if (st) await ins('interactions', [{ org_id: orgId, project_id: projId, channel: 'Status', summary: 'Status → ' + st + ' (disusun daripada conteng)' }]);

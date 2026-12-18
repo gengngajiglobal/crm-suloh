@@ -28,11 +28,11 @@ test('buildImportSql content', () => {
   assert.equal(count(sql, /insert into public\.contacts/g), 1);
   assert.equal(count(sql, /insert into public\.interactions/g), 5);
   assert.match(sql, /'Reject'/); assert.match(sql, /'Nombor invalid'/);
-  assert.match(sql, /'Berminat'/); assert.match(sql, /'Hold'/);
+  assert.match(sql, /'Potensi'/); assert.match(sql, /'Hold'/);
   assert.match(sql, /2026-11-05/);
   assert.match(sql, /dia kata ''esok'' ok/);
   assert.match(sql, /\[Firdaus\] Status → Reject \(lama: Nombor invalid\)/);
-  assert.match(sql, /'Status → Berminat \(lama: KIV\nmenunggu surat\)'/);
+  assert.match(sql, /'Status → Potensi \(lama: KIV\nmenunggu surat\)'/);
   assert.ok(sql.includes(OWNER));
   assert.ok(count(sql, /not exists/g) >= 7);
   for (const c of chunks) { assert.ok(c.startsWith('begin;')); assert.ok(c.trimEnd().endsWith('commit;')); }
@@ -62,7 +62,7 @@ test('splits into multiple chunks under cap', () => {
 test('prmStatusText rewrites old status logs into PRM form', () => {
   assert.equal(prmStatusText('Status → Ditolak (Tidak berminat)'), 'Status → Reject (lama: Ditolak (Tidak berminat))');
   assert.equal(prmStatusText('Status → Nombor invalid\nsalah nombor'), 'Status → Reject (lama: Nombor invalid\nsalah nombor)');
-  assert.equal(prmStatusText('Status → Positif'), 'Status → Berminat (lama: Positif)');
+  assert.equal(prmStatusText('Status → Positif'), 'Status → Potensi (lama: Positif)');
   assert.equal(prmStatusText('Status → Confirm · program 2026-12-03'), 'Status → Confirm (lama: Confirm · program 2026-12-03)');
   assert.equal(prmStatusText('Status → Selesai · program sudah berjalan'), 'Status → Selesai (lama: Selesai · program sudah berjalan)');
   assert.equal(prmStatusText('Status → Follow-up\nblutick'), 'Status → Kenalan baru (lama: Follow-up\nblutick)');
@@ -111,6 +111,6 @@ test('archive_reason from latest "Dibuang dari senarai" log', () => {
 
 test('next_action lama KIV / Ditolak dipetakan', () => {
   const sql = buildImportSql([mk({ ID: 'ccc3', Nama: 'S', Status: 'Kena call', Tindakan: 'x' }), mk({ ID: 'ddd4', Nama: 'T', Status: 'Positif', Tindakan: 'Kitaran tamat: tentukan KIV / Ditolak' })], [], OWNER).join('\n');
-  assert.match(sql, /'Kitaran tamat: tentukan Berminat \/ Reject'/);
+  assert.match(sql, /'Kitaran tamat: tentukan Potensi \/ Reject'/);
   assert.doesNotMatch(sql, /KIV \/ Ditolak/);
 });

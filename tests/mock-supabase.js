@@ -21,7 +21,7 @@
     ],
     projects: [
       { id: 'p-a', owner_id: OWNER, org_id: 'org-a', title: 'SuLOh 2026', program: 'Suloh', status: 'Kenalan baru', priority: 'Sederhana', fasa: 2, pic_dalaman: 'Zul', next_followup: day(-3), next_action: 'Follow-up Hari ke-7', program_date: null, value_rm: null, reject_reason: null, last_activity: ts(-8), created_at: ts(-10), updated_at: ts(-8) },
-      { id: 'p-b', owner_id: OWNER, org_id: 'org-b', title: 'SuLOh 2026', program: 'Suloh', status: 'Berminat', priority: 'Segera', fasa: 1, pic_dalaman: 'Zul', next_followup: day(-5), next_action: 'Follow-up Hari ke-3', program_date: null, value_rm: null, reject_reason: null, last_activity: ts(-9), created_at: ts(-30), updated_at: ts(-9) },
+      { id: 'p-b', owner_id: OWNER, org_id: 'org-b', title: 'SuLOh 2026', program: 'Suloh', status: 'Potensi', priority: 'Segera', fasa: 1, pic_dalaman: 'Zul', next_followup: day(-5), next_action: 'Follow-up Hari ke-3', program_date: null, value_rm: null, reject_reason: null, last_activity: ts(-9), created_at: ts(-30), updated_at: ts(-9) },
       { id: 'p-c', owner_id: OWNER, org_id: 'org-c', title: 'SuLOh 2026', program: 'Suloh', status: 'Reject', priority: 'Sederhana', fasa: 4, pic_dalaman: 'Firdaus', next_followup: null, next_action: null, program_date: null, value_rm: null, reject_reason: 'Tidak berminat', last_activity: ts(-4), created_at: ts(-25), updated_at: ts(-4) }
     ],
     meetings: [

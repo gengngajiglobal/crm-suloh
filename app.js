@@ -5,7 +5,7 @@ var VERSION = '1.5.2';
 var M = {
   kategori: [],                       // Kawasan: dibina daripada orgs.category dalam data (deriveMeta)
   hubungan: ['Baru', 'Aktif', 'Cold', 'VIP'],
-  status: ['Kenalan baru', 'Berminat', 'Tunggu lulus', 'Confirm', 'Selesai', 'Reject'],
+  status: ['Kenalan baru', 'Potensi', 'Tunggu lulus', 'Confirm', 'Selesai', 'Reject'],
   closed: ['Confirm', 'Reject', 'Selesai'],
   priority: ['Segera', 'Sederhana', 'Hold'],
   assignee: ['Saya', 'Boss'],
@@ -28,9 +28,9 @@ function $(s, el) { return (el || document).querySelector(s); }
 function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
 function cv(v) { return v.indexOf('--') === 0 ? 'var(' + v + ')' : v; }
 function badge(text, pair) { return '<span class="badge" style="background:' + cv(pair ? pair[0] : '--grey-bg') + ';color:' + cv(pair ? pair[1] : '--soft') + '">' + h(text) + '</span>'; }
-var SC = { 'Kenalan baru': ['--teal-bg', '--teal'], 'Berminat': ['--amber-bg', '--amber'], 'Tunggu lulus': ['--blue-bg', '--blue'], 'Confirm': ['--green-bg', '--green'], 'Selesai': ['--lime-bg', '--lime-ink'], 'Reject': ['--grey-bg', '--soft'] };
-var DOT = { 'Kenalan baru': '#5FC4C4', 'Berminat': '#E9B949', 'Tunggu lulus': '#6FA8E8', 'Confirm': '#4CB782', 'Selesai': '#C3D94A', 'Reject': '#A3A8A4' };
-var ODDS = { 'Kenalan baru': 0.1, 'Berminat': 0.3, 'Tunggu lulus': 0.6, 'Confirm': 0.9, 'Selesai': 1, 'Reject': 0 };
+var SC = { 'Kenalan baru': ['--teal-bg', '--teal'], 'Potensi': ['--amber-bg', '--amber'], 'Tunggu lulus': ['--blue-bg', '--blue'], 'Confirm': ['--green-bg', '--green'], 'Selesai': ['--lime-bg', '--lime-ink'], 'Reject': ['--grey-bg', '--soft'] };
+var DOT = { 'Kenalan baru': '#5FC4C4', 'Potensi': '#E9B949', 'Tunggu lulus': '#6FA8E8', 'Confirm': '#4CB782', 'Selesai': '#C3D94A', 'Reject': '#A3A8A4' };
+var ODDS = { 'Kenalan baru': 0.1, 'Potensi': 0.3, 'Tunggu lulus': 0.6, 'Confirm': 0.9, 'Selesai': 1, 'Reject': 0 };
 var PC = { Segera: ['--red-bg', '--red'], Sederhana: ['--amber-bg', '--amber'], Hold: ['--hold-bg', '--hold'] };
 var RC = { Baru: ['--grey-bg', '--soft'], Aktif: ['--green-bg', '--green'], Cold: ['--blue-bg', '--blue'], VIP: ['--amber-bg', '--amber'] };
 var DSC = { 'Draf': ['--grey-bg', '--soft'], 'Semakan': ['--amber-bg', '--amber'], 'Lulus': ['--blue-bg', '--blue'], 'Dihantar': ['--green-bg', '--green'] };
@@ -355,7 +355,7 @@ function vProject(id) {
   var o = orgOf(p.org_id), tasks = D.tasks.filter(function (x) { return x.project_id === id; }), docs = D.documents.filter(function (d) { return d.project_id === id; });
   var openT = sortBy(tasks.filter(function (x) { return x.status !== 'Selesai'; }), 'due_date'), doneT = tasks.filter(function (x) { return x.status === 'Selesai'; });
   var meetSoon = D.meetings.filter(function (m) { return m.project_id === id && new Date(m.meeting_at) >= new Date(); }).sort(function (a, b) { return String(a.meeting_at).localeCompare(String(b.meeting_at)); })[0];
-  var next = p.status === 'Confirm' ? ['Program ' + (p.program || ''), p.program_date] : p.status === 'Selesai' ? ['Program selesai', p.program_date] : p.status === 'Reject' ? [p.next_followup ? 'Cuba semula' : 'Ditutup: ' + (p.reject_reason || ''), p.next_followup] : p.status === 'Berminat' && meetSoon ? ['Meeting: ' + meetSoon.title, dLocal(meetSoon.meeting_at)] : [p.next_action || 'Follow up', p.next_followup];
+  var next = p.status === 'Confirm' ? ['Program ' + (p.program || ''), p.program_date] : p.status === 'Selesai' ? ['Program selesai', p.program_date] : p.status === 'Reject' ? [p.next_followup ? 'Cuba semula' : 'Ditutup: ' + (p.reject_reason || ''), p.next_followup] : p.status === 'Potensi' && meetSoon ? ['Meeting: ' + meetSoon.title, dLocal(meetSoon.meeting_at)] : [p.next_action || 'Follow up', p.next_followup];
   var warn = !next[1] && !closed(p);
   return '<a href="#/org/' + p.org_id + '" style="font-size:0.8125rem;text-decoration:none">← ' + h(o ? o.name : 'Surau / Masjid') + '</a>' +
     '<header class="head" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:8px"><div class="filters">' + pB(p.priority) + sB(p.status) + (closed(p) ? '' : fasaBadge(p)) + (p.pic_dalaman ? '<span class="tag">PIC: ' + h(p.pic_dalaman) + '</span>' : '') + (p.program ? '<span class="tag">' + h(p.program) + '</span>' : '') + (quiet(p) ? badge('Senyap ' + daysSince(p.last_activity) + ' hari', ['--red-bg', '--red']) : '') + '</div><h1 style="margin:0">' + h(p.title) + '</h1><div class="sub">' + (o ? link('org', o.id, o.name, 'color:var(--soft)') : '') + (p.value_rm != null ? ' · Nilai ' + rm(p.value_rm) : '') + '</div></div>' +
@@ -519,7 +519,7 @@ function mStatus(p, to) {
   var body = function () {
     var s = S.ms, won = s === 'Confirm' || s === 'Selesai';
     return '<div class="sub">Sekarang: ' + sB(p.status) + '</div><fieldset style="border:0;padding:0;margin:0"><legend style="font-size:0.8125rem;font-weight:600;margin-bottom:8px">Status baharu *</legend><div class="sgrid">' + M.status.map(function (x) { return '<button type="button" data-ms="' + x + '" aria-pressed="' + (x === s) + '">' + x + '</button>'; }).join('') + '</div></fieldset>' +
-      (s === 'Berminat' ? '<div class="box fgrid" style="background:var(--amber-bg)">' + F('Tarikh &amp; masa meeting (jika ada)', inp('meeting_at', '', 'type="datetime-local"')) + F('Lokasi / pautan', inp('location', '', 'placeholder="cth: Pejabat TSG / Google Meet"')) + F('Tajuk meeting', inp('mtitle', 'Meeting ' + orgName(p.org_id)), true) + '<div class="sub" style="grid-column:1/-1">Isi tarikh meeting jika sudah ditetapkan; ia akan masuk Kalendar.</div></div>' : '') +
+      (s === 'Potensi' ? '<div class="box fgrid" style="background:var(--amber-bg)">' + F('Tarikh &amp; masa meeting (jika ada)', inp('meeting_at', '', 'type="datetime-local"')) + F('Lokasi / pautan', inp('location', '', 'placeholder="cth: Pejabat TSG / Google Meet"')) + F('Tajuk meeting', inp('mtitle', 'Meeting ' + orgName(p.org_id)), true) + '<div class="sub" style="grid-column:1/-1">Isi tarikh meeting jika sudah ditetapkan; ia akan masuk Kalendar.</div></div>' : '') +
       (won ? '<div class="box fgrid" style="background:var(--green-tint)">' + F('Program' + (s === 'Confirm' ? ' *' : ''), sel('program', M.program, p.program, '—', s === 'Confirm' ? 'required' : '')) + F('Tarikh program' + (s === 'Confirm' ? ' *' : ''), inp('program_date', p.program_date, 'type="date"' + (s === 'Confirm' ? ' required' : ''))) + F('Nilai (RM)', inp('value_rm', p.value_rm, 'inputmode="decimal"')) + '</div>' : '') +
       (s === 'Reject' ? '<div class="box" style="background:var(--rej-tint)">' + F('Sebab ditolak *', sel('reject_reason', rejectReasons(p), p.reject_reason, null, 'required')) + '<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="retry" style="width:20px;height:20px;accent-color:var(--accent)"> Ingatkan saya cuba semula selepas 6 bulan</label></div>' : '') +
       (M.closed.indexOf(s) < 0 ? '<div class="box fgrid" style="background:var(--surface-2)">' + F('Tarikh follow-up seterusnya *', inp('next_followup', p.next_followup && p.next_followup >= today() ? p.next_followup : addDays(today(), 7), 'type="date" required')) + F('Tindakan', sel('next_action', ['Call PIC', 'WhatsApp PIC', 'Hantar proposal', 'Set meeting', 'Hantar surat', 'Tunggu jawapan'], p.next_action)) + '</div>' : '') +
@@ -530,7 +530,7 @@ function mStatus(p, to) {
     if (s === 'Confirm' || s === 'Selesai') { patch.program = f.program || p.program || null; patch.program_date = f.program_date || p.program_date || null; patch.value_rm = f.value_rm ? Number(String(f.value_rm).replace(/[^\d.]/g, '')) : p.value_rm; patch.next_followup = null; patch.next_action = null; }
     else if (s === 'Reject') { patch.reject_reason = f.reject_reason; patch.next_followup = f.retry ? addDays(today(), 180) : null; patch.next_action = f.retry ? 'Cuba semula' : null; }
     else { patch.next_followup = f.next_followup; patch.next_action = f.next_action; }
-    var mt = s === 'Berminat' && f.meeting_at;
+    var mt = s === 'Potensi' && f.meeting_at;
     return run(async function () {
       await upd('projects', p.id, patch);
       if (mt) await ins('meetings', [{ org_id: p.org_id, project_id: p.id, title: f.mtitle || 'Meeting', meeting_at: new Date(f.meeting_at).toISOString(), location: f.location || null }]);
