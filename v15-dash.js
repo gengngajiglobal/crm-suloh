@@ -108,7 +108,7 @@ function barChart(pts, tgt) {
 // ---------- Donut program ----------
 function programMix() {
   var open = D.projects.filter(function (p) { return !closed(p) || p.status === 'Confirm'; }), byValue = sumRM(open) > 0;
-  var rows = M.program.map(function (g) { var L = open.filter(function (p) { return (p.program || 'Lain-Lain') === g; }); return { prog: g, v: byValue ? sumRM(L) : L.length }; }).filter(function (r) { return r.v > 0; });
+  var rows = M.program.map(function (g) { var L = open.filter(function (p) { return (p.program || 'Suloh Percuma') === g; }); return { prog: g, v: byValue ? sumRM(L) : L.length }; }).filter(function (r) { return r.v > 0; });
   return { byValue: byValue, rows: rows, total: rows.reduce(function (s, r) { return s + r.v; }, 0) };
 }
 var PROGC = { Usolli: '#4CB782', Suloh: '#6FA8E8', BPBAQ: '#E9B949', FBA: '#E07A5F', 'Lain-Lain': '#A3A8A4' };

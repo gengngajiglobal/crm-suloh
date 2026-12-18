@@ -52,7 +52,7 @@
       var props = fProp ? parseCSV(await readFile(fProp)) : [];
       var existing = (await sb.from('orgs').select('id', { count: 'exact', head: true })).count || 0;
       if (existing && !window.confirm('Sudah ada ' + existing + ' surau / masjid. Import akan MENAMBAH data (mungkin berganda). Teruskan?')) return say('Dibatalkan');
-      var M = { kat: ['Kerajaan', 'Swasta', 'Sekolah / Tadika', 'Pusat Zakat', 'Persatuan', 'Lain-Lain'], st: { 'Berminat': 'Potensi', 'Baru': 'Kenalan baru', 'Need to Call': 'Kenalan baru', 'Waiting Proposal': 'Potensi', 'Meeting': 'Potensi', 'Follow Up': 'Tunggu lulus', 'Confirm': 'Confirm', 'Reject': 'Reject', 'Done': 'Selesai' }, pr: { 'Urgent': 'Segera', 'Hold': 'Hold' }, prog: ['Usolli', 'Suloh', 'BPBAQ', 'FBA', 'Lain-Lain'] };
+      var M = { kat: ['Kerajaan', 'Swasta', 'Sekolah / Tadika', 'Pusat Zakat', 'Persatuan', 'Lain-Lain'], st: { 'Berminat': 'Potensi', 'Baru': 'Kenalan baru', 'Need to Call': 'Kenalan baru', 'Waiting Proposal': 'Potensi', 'Meeting': 'Potensi', 'Follow Up': 'Tunggu lulus', 'Confirm': 'Confirm', 'Reject': 'Reject', 'Done': 'Selesai' }, pr: { 'Urgent': 'Segera', 'Hold': 'Hold' }, prog: ['Suloh Percuma', 'Suloh Lanjutan', 'Projek 585'] };
 
       // 1. Surau / Masjid (satu bagi setiap nama unik)
       say('Mengimport surau / masjid…');

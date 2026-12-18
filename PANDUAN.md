@@ -43,7 +43,7 @@ Ada 6 status. Peraturannya:
 | Kenalan baru | Wajib ada tarikh follow-up. Surau yang baru dihubungi atau belum berminat, termasuk yang sedang di-follow-up |
 | Potensi | Wajib ada tarikh follow-up. Boleh isi tarikh dan masa meeting; kalau diisi, ia masuk Kalendar |
 | Tunggu lulus | Wajib ada tarikh follow-up |
-| Confirm | Wajib isi program dan tarikh program. Tarikh follow-up dibuang |
+| Confirm | Wajib isi program (Suloh Percuma, Suloh Lanjutan atau Projek 585) dan tarikh program. Tarikh follow-up dibuang |
 | Selesai | Program dah siap. Tiada follow-up |
 | Reject | Wajib isi sebab. Boleh tanda "Ingatkan saya cuba semula selepas 6 bulan" |
 

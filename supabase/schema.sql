@@ -53,7 +53,7 @@ create table if not exists public.projects (
   owner_id uuid not null default public.default_owner() references auth.users(id) on delete cascade,
   org_id uuid not null references public.orgs(id) on delete cascade,
   title text not null,
-  program text check (program in ('Usolli','Suloh','BPBAQ','FBA','Lain-Lain')),
+  program text check (program in ('Suloh Percuma','Suloh Lanjutan','Projek 585')),
   status text not null default 'Kenalan baru'
     check (status in ('Kenalan baru','Potensi','Tunggu lulus','Confirm','Selesai','Reject')),
   priority text not null default 'Sederhana' check (priority in ('Segera','Sederhana','Hold')),
