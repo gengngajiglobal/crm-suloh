@@ -599,3 +599,9 @@ html{font-size:16px}:root[data-size=S]{font-size:14.4px}:root[data-size=L]{font-
 .brand-logos{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
 .brand-logos .brand-gng{height:15px;width:auto}
 @media (max-width:860px){.brand-logos .brand-gng{height:12px}}
+/* WhatsApp berbilang bubble */
+.wa-bubbles{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wa-bubbles .wa-bl{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:0.8125rem;font-weight:600;color:var(--muted)}
+.wa-bubbles .btn{min-width:40px;justify-content:center}
+.wa-bubbles .btn.sent{background:var(--green-bg);color:var(--green);border-color:transparent}
+.wa-pv{display:flex;flex-direction:column;gap:8px}

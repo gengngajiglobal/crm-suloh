@@ -210,6 +210,25 @@ try {
   const nc2 = await page.evaluate(() => { const o = window.__MOCK.orgs.find((x) => x.name === 'Surau Tanpa PIC'); return o && window.__MOCK.contacts.filter((c) => c.org_id === o.id).length; });
   check(nc2 === 0, '(13) kenalan kosong dicipta bila medan PIC kosong');
 
+  // (14) Template berbilang bubble: butang bernombor, mesej ikut bubble, tanda ✓ selepas ditekan
+  await page.evaluate(() => { localStorage.clear(); const k = Math.min(window.__MOCK.projects.find((x) => x.id === 'p-a').fasa, 4); window.__MOCK.wa_templates = window.__MOCK.wa_templates.filter((x) => Number(x.fasa) !== k); window.__MOCK.wa_templates.push({ id: 'wt-b', owner_id: 'u1', fasa: k, body: 'Salam {PIC}.\n---\nSaya {Pemilik} dari SuLOh.\n---\nTerima kasih' }); return window.PRM_RELOAD(); });
+  await nav('#/project/p-a'); await settle();
+  const bub = page.locator('#main [data-wa-bubble]');
+  check((await bub.count()) === 3, '(14) butang bubble = ' + (await bub.count()) + ' (jangka 3)');
+  if ((await bub.count()) === 3) {
+    const txt = async (i) => decodeURIComponent((await bub.nth(i).getAttribute('href')).split('?text=')[1] || '');
+    check((await txt(0)) === 'Salam Ust Ahmad.' && (await txt(1)) === 'Saya Zul dari SuLOh.' && (await txt(2)) === 'Terima kasih', '(14) teks bubble salah: ' + [await txt(0), await txt(1), await txt(2)].join(' | '));
+    await page.evaluate(() => { window.open = () => null; document.addEventListener('click', (e) => { if (e.target.closest('[data-wa-bubble]')) e.preventDefault(); }, true); });
+    await bub.nth(0).click(); await page.waitForTimeout(100);
+    check(/✓/.test(await bub.nth(0).innerText()) && !/✓/.test(await bub.nth(1).innerText()), '(14) tanda ✓ tidak muncul pada bubble 1 sahaja');
+    await nav('#/dashboard'); await nav('#/project/p-a'); await settle();
+    check(/✓/.test(await page.locator('#main [data-wa-bubble]').nth(0).innerText()), '(14) tanda ✓ hilang selepas papar semula');
+  }
+  await nav('#/settings'); await page.click('[data-tab="stab:wa"]'); await settle();
+  const kf = await page.evaluate(() => Math.min(window.__MOCK.projects.find((x) => x.id === 'p-a').fasa, 4));
+  await page.locator('[name="tpl_' + kf + '"]').focus(); await settle();
+  check((await page.locator('[data-wa-preview] pre').count()) === 3, '(14) pratonton tidak papar 3 bubble');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }

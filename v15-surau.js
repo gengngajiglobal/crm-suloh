@@ -53,17 +53,29 @@ function waCtx(p, c, links) {
   return { pic: c ? c.full_name : '', pemilik: p.pic_dalaman || '', nama: o.name || '', kawasan: o.category || '', jumlah_confirm: jumlahConfirm(),
     link_kk: L.link_kk, link_video: L.link_video, link_poster: L.link_poster };
 }
-/** Pautan wa.me dengan mesej fasa semasa projek. '' jika tiada nombor mudah alih sah. */
-function waHref(p, c) {
+/** Pautan wa.me bagi setiap bubble mesej fasa semasa projek. [] jika tiada nombor mudah alih sah. */
+function waHrefs(p, c) {
   c = c || mainContact(p.org_id);
-  var u = SURAU.waUrl(c && c.phone);
-  return u ? u + '?text=' + encodeURIComponent(SURAU.waText(waTemplate(p.fasa), waCtx(p, c))) : '';
+  var u = SURAU.waUrl(c && c.phone); if (!u) return [];
+  var B = SURAU.waBubbles(waTemplate(p.fasa), waCtx(p, c));
+  return B.length ? B.map(function (b) { return u + '?text=' + encodeURIComponent(b); }) : [u];
 }
-/** Butang "WhatsApp fasa N" (kosong jika projek ditutup atau tiada nombor sah). */
+/** Pautan wa.me bubble pertama ('' jika tiada nombor sah). Butang bernombor ada di waButton. */
+function waHref(p, c) { return waHrefs(p, c)[0] || ''; }
+// Bubble yang dah ditekan hari ini (disimpan dalam pelayar, kosong semula esok).
+function waSentKey(p) { return 'wab:' + p.id + ':' + Math.min(fasaOf(p), 4); }
+function waSent(p) { try { var s = JSON.parse(localStorage.getItem(waSentKey(p)) || 'null'); return s && s.d === today() ? s.n : []; } catch (e) { return []; } }
+function waMarkSent(p, i) { var n = waSent(p); if (n.indexOf(i) < 0) n.push(i); try { localStorage.setItem(waSentKey(p), JSON.stringify({ d: today(), n: n })); } catch (e) {} }
+/** Butang "WhatsApp fasa N" atau butang bernombor bagi setiap bubble (kosong jika projek ditutup atau tiada nombor sah). */
 function waButton(p, cls) {
   if (!p || closed(p)) return '';
-  var href = waHref(p); if (!href) return '';
-  return '<a class="btn ' + (cls || '') + '" href="' + h(href) + '" target="_blank" rel="noopener">' + IC.chat + 'WhatsApp fasa ' + Math.min(fasaOf(p), 4) + '</a>';
+  var H = waHrefs(p); if (!H.length) return '';
+  var k = Math.min(fasaOf(p), 4);
+  if (H.length === 1) return '<a class="btn ' + (cls || '') + '" href="' + h(H[0]) + '" target="_blank" rel="noopener">' + IC.chat + 'WhatsApp fasa ' + k + '</a>';
+  var sent = waSent(p);
+  return '<span class="wa-bubbles" role="group" aria-label="WhatsApp fasa ' + k + ', ' + H.length + ' bubble"><span class="wa-bl">' + IC.chat + 'Fasa ' + k + '</span>' +
+    H.map(function (href, i) { var done = sent.indexOf(i) >= 0;
+      return '<a class="btn ' + (cls || '') + (done ? ' sent' : '') + '" href="' + h(href) + '" target="_blank" rel="noopener" data-wa-bubble="' + i + '" data-pid="' + p.id + '" title="Bubble ' + (i + 1) + (done ? ' (dah dihantar)' : '') + '">' + (done ? '✓ ' : '') + (i + 1) + '</a>'; }).join('') + '</span>';
 }
 /** Pautan WhatsApp untuk satu PIC: bertemplat bila projek aktif diketahui, jika tidak pautan biasa. */
 function waFor(p, c) { return p && !closed(p) ? waHref(p, c) : waLink(c && c.phone); }
@@ -89,24 +101,26 @@ function sampleProject() {
   if (!o) return null;
   return projectsOf(o.id)[0] || { id: '', org_id: o.id, fasa: 0, pic_dalaman: '' };
 }
-function waPreviewText(k, body, links) {
-  var p = sampleProject(); if (!p) return 'Tambah satu surau / masjid untuk melihat pratonton.';
-  return SURAU.waText(body, waCtx(p, mainContact(p.org_id), links));
+function waPreviewHtml(k, body, links) {
+  var p = sampleProject(); if (!p) return '<pre class="wa-preview">Tambah satu surau / masjid untuk melihat pratonton.</pre>';
+  var B = SURAU.waBubbles(body, waCtx(p, mainContact(p.org_id), links));
+  if (!B.length) return '<pre class="wa-preview">(mesej kosong)</pre>';
+  return B.map(function (b, i) { return (B.length > 1 ? '<div class="kc-l">Bubble ' + (i + 1) + '</div>' : '') + '<pre class="wa-preview">' + h(b) + '</pre>'; }).join('');
 }
 function waSettings() {
   var L = waLinks(), k = S.waPv || 0, p = sampleProject(), o = p && orgOf(p.org_id);
-  return '<form class="card" data-form="watpl"><div class="card-h"><div><h2>Template WhatsApp</h2><div class="sub">Tag: {PIC} {Pemilik} {Nama} {Kawasan} {JumlahConfirm} {LinkKK} {LinkVideo} {LinkPoster}. Baris yang ada pautan kosong dibuang daripada mesej.</div></div></div>' +
+  return '<form class="card" data-form="watpl"><div class="card-h"><div><h2>Template WhatsApp</h2><div class="sub">Tag: {PIC} {Pemilik} {Nama} {Kawasan} {JumlahConfirm} {LinkKK} {LinkVideo} {LinkPoster}. Baris yang ada pautan kosong dibuang daripada mesej. Untuk hantar dalam beberapa bubble, letak satu baris <b>---</b> di antara bahagian.</div></div></div>' +
     '<div class="row"><div style="flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:12px">' +
     [0, 1, 2, 3, 4].map(function (i) { return F('Fasa ' + i + ' · ' + SURAU.PHASE_LABEL[i], ta('tpl_' + i, waTemplate(i), 7, 'data-wa-tpl="' + i + '"')); }).join('') + '</div>' +
     '<aside style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px"><h3 style="margin:0">Pautan media</h3>' +
     F('Kertas kerja', inp('link_kk', L.link_kk, 'type="url" placeholder="https://…" data-wa-link')) + F('Video testimoni', inp('link_video', L.link_video, 'type="url" placeholder="https://…" data-wa-link')) + F('Poster', inp('link_poster', L.link_poster, 'type="url" placeholder="https://…" data-wa-link')) +
-    '<div><div class="kc-l">Pratonton · <span data-wa-pv-label>Fasa ' + k + '</span></div><div class="sub">' + h(o ? o.name : 'Tiada surau / masjid') + '</div></div><pre class="wa-preview" data-wa-preview>' + h(waPreviewText(k, waTemplate(k), L)) + '</pre></aside></div>' +
+    '<div><div class="kc-l">Pratonton · <span data-wa-pv-label>Fasa ' + k + '</span></div><div class="sub">' + h(o ? o.name : 'Tiada surau / masjid') + '</div></div><div class="wa-pv" data-wa-preview>' + waPreviewHtml(k, waTemplate(k), L) + '</div></aside></div>' +
     '<div class="mfoot"><button type="submit" class="btn black">Simpan template</button></div></form>';
 }
 function paintWaPreview(form, k) {
   if (k != null) S.waPv = k; k = S.waPv || 0;
   var body = $('[name="tpl_' + k + '"]', form).value, links = { link_kk: $('[name=link_kk]', form).value.trim(), link_video: $('[name=link_video]', form).value.trim(), link_poster: $('[name=link_poster]', form).value.trim() };
-  $('[data-wa-preview]', form).textContent = waPreviewText(k, body, links);
+  $('[data-wa-preview]', form).innerHTML = waPreviewHtml(k, body, links);
   $('[data-wa-pv-label]', form).textContent = 'Fasa ' + k;
 }
 
@@ -116,6 +130,12 @@ document.addEventListener('click', function (e) {
   var o = orgOf(t.dataset.id); if (!o) return;
   if (t.dataset.act === 'org-archive') mArchive(o);
   else run(function () { return upd('orgs', o.id, { archived_at: null, archive_reason: null }); }, 'Dipulihkan ke senarai', ['orgs']);
+});
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('[data-wa-bubble]'); if (!a) return;
+  var p = projOf(a.dataset.pid); if (!p) return;
+  var i = Number(a.dataset.waBubble); waMarkSent(p, i);
+  if (!a.classList.contains('sent')) { a.classList.add('sent'); a.textContent = '✓ ' + (i + 1); a.title = 'Bubble ' + (i + 1) + ' (dah dihantar)'; }
 });
 document.addEventListener('change', function (e) {
   var t = e.target; if (!t.closest || !t.closest('#modal-root')) return;

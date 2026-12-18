@@ -57,3 +57,15 @@ test('mapStatus', () => {
   assert.deepEqual(m('???'), { status: 'Kenalan baru', priority: 'Sederhana' });
   assert.deepEqual(m(''), { status: 'Kenalan baru', priority: 'Sederhana' });
 });
+
+test('waBubbles', () => {
+  const ctx = { pic: 'Ust Ali', pemilik: 'Zul', nama: 'Surau X' };
+  assert.deepEqual(S.waBubbles('Salam {PIC}.\n---\nSaya {Pemilik}.\n  ---  \nTerima kasih', ctx), ['Salam Ust Ali.', 'Saya Zul.', 'Terima kasih']);
+  // tiada pemisah: satu bubble, sama dengan waText
+  assert.deepEqual(S.waBubbles(S.DEFAULT_TEMPLATES[0], ctx), [S.waText(S.DEFAULT_TEMPLATES[0], ctx)]);
+  // bubble kosong (cth. hanya baris pautan kosong) dibuang
+  assert.deepEqual(S.waBubbles('A\n---\nKertas kerja: {LinkKK}\n---\nB', ctx), ['A', 'B']);
+  // '--' atau teks dengan --- di tengah bukan pemisah
+  assert.deepEqual(S.waBubbles('A -- B\nC --- D', ctx), ['A -- B\nC --- D']);
+  assert.deepEqual(S.waBubbles('', ctx), []);
+});
