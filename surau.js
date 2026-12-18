@@ -58,7 +58,7 @@ var SURAU = (function () {
     var parts = String(phone).split(/[\n\r\/,;]+/);
     for (var i = 0; i < parts.length; i++) {
       var n = normPhone(parts[i]);
-      if (n) return 'https://wa.me/' + n;
+      if (n) return 'https://api.whatsapp.com/send?phone=' + n;
     }
     return '';
   }
