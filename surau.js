@@ -39,7 +39,7 @@ var SURAU = (function () {
   function planNext(approachIso, fasa, todayIso) {
     var approach = approachIso || todayIso;
     var k = fasa + 1;
-    if (k >= 5) return { fasa: 5, next_followup: addDays(todayIso, 30), next_action: 'Kitaran tamat: tentukan Berminat / Reject' };
+    if (k >= 5) return { fasa: 5, next_followup: addDays(todayIso, 30), next_action: 'Kitaran tamat: tentukan Potensi / Reject' };
     var due = addDays(approach, PHASE_DAYS[k]);
     var min = addDays(todayIso, PHASE_DAYS[k] - PHASE_DAYS[k - 1]);
     return { fasa: k, next_followup: due > min ? due : min, next_action: 'Follow-up ' + PHASE_LABEL[k] };
@@ -81,8 +81,8 @@ var SURAU = (function () {
     var B = 'Kenalan baru', S = 'Sederhana';
     switch (old) {
       case 'Kena call': return { status: B, priority: S, next_action: 'Call PIC' };
-      case 'Positif': return { status: 'Berminat', priority: S };
-      case 'KIV': return { status: 'Berminat', priority: 'Hold' };
+      case 'Positif': return { status: 'Potensi', priority: S };
+      case 'KIV': return { status: 'Potensi', priority: 'Hold' };
       case 'Confirm': return { status: 'Confirm', priority: S };
       case 'Selesai': return { status: 'Selesai', priority: S };
       case 'Ditolak': return { status: 'Reject', priority: S };

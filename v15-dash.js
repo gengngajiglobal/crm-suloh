@@ -1,7 +1,7 @@
 /* CRM Carian Surau v1.5 — pembantu bersama, Dashboard & Laporan */
 'use strict';
 
-var STAGES = ['Kenalan baru', 'Berminat', 'Tunggu lulus', 'Confirm'];
+var STAGES = ['Kenalan baru', 'Potensi', 'Tunggu lulus', 'Confirm'];
 var AVC = ['#0F766E', '#B45309', '#7C3AED', '#BE185D', '#1D4ED8', '#15803D', '#C2410C'];
 var I = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
 var IC = {

@@ -52,7 +52,7 @@
       var props = fProp ? parseCSV(await readFile(fProp)) : [];
       var existing = (await sb.from('orgs').select('id', { count: 'exact', head: true })).count || 0;
       if (existing && !window.confirm('Sudah ada ' + existing + ' surau / masjid. Import akan MENAMBAH data (mungkin berganda). Teruskan?')) return say('Dibatalkan');
-      var M = { kat: ['Kerajaan', 'Swasta', 'Sekolah / Tadika', 'Pusat Zakat', 'Persatuan', 'Lain-Lain'], st: { 'Baru': 'Kenalan baru', 'Need to Call': 'Kenalan baru', 'Waiting Proposal': 'Berminat', 'Meeting': 'Berminat', 'Follow Up': 'Tunggu lulus', 'Confirm': 'Confirm', 'Reject': 'Reject', 'Done': 'Selesai' }, pr: { 'Urgent': 'Segera', 'Hold': 'Hold' }, prog: ['Usolli', 'Suloh', 'BPBAQ', 'FBA', 'Lain-Lain'] };
+      var M = { kat: ['Kerajaan', 'Swasta', 'Sekolah / Tadika', 'Pusat Zakat', 'Persatuan', 'Lain-Lain'], st: { 'Berminat': 'Potensi', 'Baru': 'Kenalan baru', 'Need to Call': 'Kenalan baru', 'Waiting Proposal': 'Potensi', 'Meeting': 'Potensi', 'Follow Up': 'Tunggu lulus', 'Confirm': 'Confirm', 'Reject': 'Reject', 'Done': 'Selesai' }, pr: { 'Urgent': 'Segera', 'Hold': 'Hold' }, prog: ['Usolli', 'Suloh', 'BPBAQ', 'FBA', 'Lain-Lain'] };
 
       // 1. Surau / Masjid (satu bagi setiap nama unik)
       say('Mengimport surau / masjid…');
@@ -80,7 +80,7 @@
       // 3. Projek (satu bagi setiap rekod surau / masjid lama)
       say('Mengimport projek…');
       var pRows = ag.filter(function (a) { return a.Nama; }).map(function (a) {
-        var stt = M.st[String(a.Status || '').trim()] || pick(a.Status, ['Kenalan baru', 'Berminat', 'Tunggu lulus', 'Confirm', 'Selesai', 'Reject'], 'Kenalan baru');
+        var stt = M.st[String(a.Status || '').trim()] || pick(a.Status, ['Kenalan baru', 'Potensi', 'Tunggu lulus', 'Confirm', 'Selesai', 'Reject'], 'Kenalan baru');
         return {
           org_id: orgId[norm(a.Nama)], title: (a.Program ? a.Program + ' – ' : 'SuLOh – ') + (a.Sumber ? String(a.Sumber).split('!')[0] : '2026'),
           program: pick(a.Program, M.prog, null), status: stt, priority: M.pr[String(a.Priority || '').trim()] || 'Sederhana',

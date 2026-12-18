@@ -55,7 +55,7 @@ create table if not exists public.projects (
   title text not null,
   program text check (program in ('Usolli','Suloh','BPBAQ','FBA','Lain-Lain')),
   status text not null default 'Kenalan baru'
-    check (status in ('Kenalan baru','Berminat','Tunggu lulus','Confirm','Selesai','Reject')),
+    check (status in ('Kenalan baru','Potensi','Tunggu lulus','Confirm','Selesai','Reject')),
   priority text not null default 'Sederhana' check (priority in ('Segera','Sederhana','Hold')),
   next_followup date,
   next_action text,

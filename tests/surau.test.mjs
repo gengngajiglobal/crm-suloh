@@ -14,7 +14,7 @@ test('planNext', () => {
   const a = S.planNext(null, 0, '2026-12-17');
   assert.equal(a.fasa, 1); assert.equal(a.next_followup, '2026-12-20');
   assert.equal(S.planNext('2026-12-01', 1, '2026-12-02').next_followup, '2026-12-08');
-  assert.deepEqual(S.planNext('2026-11-01', 4, '2026-12-17'), { fasa: 5, next_followup: '2027-01-16', next_action: 'Kitaran tamat: tentukan Berminat / Reject' });
+  assert.deepEqual(S.planNext('2026-11-01', 4, '2026-12-17'), { fasa: 5, next_followup: '2027-01-16', next_action: 'Kitaran tamat: tentukan Potensi / Reject' });
 });
 
 test('waUrl', () => {
@@ -48,8 +48,8 @@ test('mapStatus', () => {
   assert.deepEqual(m('Kena call'), { status: 'Kenalan baru', priority: 'Sederhana', next_action: 'Call PIC' });
   assert.deepEqual(m('Tunggu balasan'), { status: 'Kenalan baru', priority: 'Sederhana' });
   assert.deepEqual(m('Follow-up'), { status: 'Kenalan baru', priority: 'Sederhana' });
-  assert.deepEqual(m('Positif'), { status: 'Berminat', priority: 'Sederhana' });
-  assert.deepEqual(m('KIV'), { status: 'Berminat', priority: 'Hold' });
+  assert.deepEqual(m('Positif'), { status: 'Potensi', priority: 'Sederhana' });
+  assert.deepEqual(m('KIV'), { status: 'Potensi', priority: 'Hold' });
   assert.deepEqual(m('Confirm'), { status: 'Confirm', priority: 'Sederhana' });
   assert.deepEqual(m('Selesai'), { status: 'Selesai', priority: 'Sederhana' });
   assert.deepEqual(m('Ditolak'), { status: 'Reject', priority: 'Sederhana' });

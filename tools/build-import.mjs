@@ -33,7 +33,7 @@ export function prmStatusText(teks) {
   if (!old) return null;
   return 'Status → ' + SURAU.mapStatus(old).status + ' (lama: ' + rest + ')';
 }
-const NEXT_ACTION_FIX = { 'Kitaran tamat: tentukan KIV / Ditolak': 'Kitaran tamat: tentukan Berminat / Reject' };
+const NEXT_ACTION_FIX = { 'Kitaran tamat: tentukan KIV / Ditolak': 'Kitaran tamat: tentukan Potensi / Reject' };
 const ARCH_PREFIX = /^Dibuang dari senarai\s*:?\s*/;
 /** "Dibuang dari senarai: Lain-lain\nmelaka" → "Lain-lain — melaka" (format sama seperti borang Buang dari senarai). */
 export function archiveReasonFrom(teks) {
