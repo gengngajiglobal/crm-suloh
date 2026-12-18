@@ -69,3 +69,14 @@ test('waBubbles', () => {
   assert.deepEqual(S.waBubbles('A -- B\nC --- D', ctx), ['A -- B\nC --- D']);
   assert.deepEqual(S.waBubbles('', ctx), []);
 });
+
+test('normKawasan', () => {
+  const ada = ['Gombak', 'Kuala Lumpur', 'Lain-Lain', 'Seremban'];
+  assert.equal(S.normKawasan('GOMBAK', ada), 'Gombak');
+  assert.equal(S.normKawasan('  kuala   lumpur ', ada), 'Kuala Lumpur');
+  assert.equal(S.normKawasan('HULU LANGAT', ada), 'Hulu Langat');
+  assert.equal(S.normKawasan('batang kali', ada), 'Batang Kali');
+  assert.equal(S.normKawasan('', ada), 'Lain-Lain');
+  assert.equal(S.normKawasan(null, ada), 'Lain-Lain');
+  assert.equal(S.normKawasan('lain-lain', []), 'Lain-Lain');
+});
