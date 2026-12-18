@@ -269,6 +269,32 @@ try {
   check(sv.w.some((x) => x[0] === 'Projek 585' && x[2] === 'JABATAN {PIC}'), '(15) template 585 ditimpa');
   check(sv.a && sv.a.link_video2 === 'https://v.example/2', '(15) link_video2 tidak disimpan');
 
+  // (16) Agensi: tab, senarai ditapis, KPI pecahan, cipta & tukar jenis
+  await page.evaluate(() => { window.__MOCK.orgs.push({ id: 'org-ag', owner_id: 'u1', name: 'PAWE Ujian', category: 'Bangi', relationship: 'Baru', jenis: 'Agensi', archived_at: null, archive_reason: null, created_at: new Date().toISOString() },
+    { id: 'org-ag2', owner_id: 'u1', name: 'PAWE Dibuang', category: 'Bangi', relationship: 'Baru', jenis: 'Agensi', archived_at: '2026-12-01', archive_reason: 'x', created_at: new Date().toISOString() }); return window.PRM_RELOAD(); });
+  check((await page.locator('#nav [data-go="agensi"]').count()) === 1, '(16) tab Agensi tiada dalam menu');
+  await nav('#/agensi'); await settle(); t = await main();
+  check(t.includes('PAWE Ujian') && !t.includes('Surau Aktif Zul'), '(16) senarai Agensi salah');
+  check((await page.locator('#nav [data-go="agensi"][aria-current="page"]').count()) === 1, '(16) tab Agensi tidak aktif');
+  await nav('#/orgs'); await settle(); t = await main();
+  check(t.includes('Surau Aktif Zul') && !t.includes('PAWE Ujian'), '(16) senarai Surau / Masjid papar agensi (atau org jenis kosong hilang)');
+  await nav('#/dashboard'); await settle();
+  const kc = await page.locator('.kc.k-black').innerText();
+  const nS = await page.evaluate(() => window.__MOCK.orgs.filter((o) => !o.archived_at && (o.jenis || 'Surau / Masjid') === 'Surau / Masjid').length);
+  check(kc.includes('Jumlah tempat') && kc.includes(nS + ' surau / masjid') && kc.includes('1 agensi'), '(16) KPI pecahan salah: ' + kc.replace(/\n/g, ' | '));
+  await nav('#/agensi'); await page.click('#main [data-act="new-org"]'); await page.waitForSelector('#modal-root .modal');
+  check((await page.locator('#modal-root [name="jenis"]').inputValue()) === 'Agensi', '(16) borang dari tab Agensi tidak default Agensi');
+  check(/Agensi baharu/.test(await page.locator('#modal-root .modal').innerText()), '(16) tajuk borang bukan "Agensi baharu"');
+  await page.fill('#modal-root [name="name"]', 'Jabatan Ujian'); await page.click('#modal-root [type="submit"]'); await settle();
+  const jb = await page.evaluate(() => (window.__MOCK.orgs.find((o) => o.name === 'Jabatan Ujian') || {}).jenis);
+  check(jb === 'Agensi', '(16) org dari tab Agensi disimpan sebagai ' + jb);
+  check((await page.locator('#nav [data-go="agensi"][aria-current="page"]').count()) === 1, '(16) profil agensi tidak aktifkan tab Agensi');
+  check((await page.locator('#main a.back').innerText()).includes('agensi'), '(16) pautan balik profil agensi salah');
+  await page.click('#main [data-act="edit-org"]'); await page.waitForSelector('#modal-root .modal');
+  await page.selectOption('#modal-root [name="jenis"]', 'Surau / Masjid'); await page.click('#modal-root [type="submit"]'); await settle();
+  await nav('#/orgs'); await settle();
+  check((await main()).includes('Jabatan Ujian'), '(16) tukar jenis tidak pindahkan ke tab Surau / Masjid');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }

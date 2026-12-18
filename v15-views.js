@@ -10,17 +10,19 @@ function searchBox(key, ph) { return '<label class="sbox">' + '<svg viewBox="0 0
 // ---------- Surau / Masjid: senarai ----------
 vOrgs = function () {
   var f = S.f, q = (f.oq || '').toLowerCase(), arch = f.oarch === 'dibuang', pic = f.opic || '';
-  var nArch = D.orgs.filter(function (o) { return o.archived_at; }).length, nAct = D.orgs.length - nArch;
-  var list = D.orgs.filter(function (o) { return (arch ? !!o.archived_at : !o.archived_at) && (!f.ocat || o.category === f.ocat) && (!pic || projectsOf(o.id).some(function (p) { return p.pic_dalaman === pic; })) && (!q || (o.name + ' ' + contactsOf(o.id).map(function (c) { return c.full_name; }).join(' ')).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-  return header(nAct + ' surau / masjid' + (nArch ? ' · ' + nArch + ' dibuang' : ''), 'Surau / Masjid', '<button class="btn black" data-act="new-org">+ Surau / Masjid</button>') +
+  var J = S.route[0] === 'agensi' ? 'Agensi' : 'Surau / Masjid', ag = J === 'Agensi', nm = ag ? 'agensi' : 'surau / masjid';
+  var pool = D.orgs.filter(function (o) { return jenisOf(o) === J; });
+  var nArch = pool.filter(function (o) { return o.archived_at; }).length, nAct = pool.length - nArch;
+  var list = pool.filter(function (o) { return (arch ? !!o.archived_at : !o.archived_at) && (!f.ocat || o.category === f.ocat) && (!pic || projectsOf(o.id).some(function (p) { return p.pic_dalaman === pic; })) && (!q || (o.name + ' ' + contactsOf(o.id).map(function (c) { return c.full_name; }).join(' ')).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  return header(nAct + ' ' + nm + (nArch ? ' · ' + nArch + ' dibuang' : ''), J, '<button class="btn black" data-act="new-org" data-jenis="' + J + '">+ ' + J + '</button>') +
     '<section class="card" style="padding:0"><div class="card-h" style="padding:18px 20px 0;flex-wrap:wrap;gap:12px"><div class="filters">' + pills('oarch', [['', 'Dalam senarai <span class="tc">' + nAct + '</span>'], ['dibuang', 'Dibuang <span class="tc">' + nArch + '</span>']], f.oarch || '') +
-    '<select data-f="ocat" aria-label="Kawasan" class="selpill">' + opts(M.kategori, f.ocat, 'Semua kawasan') + '</select><select data-f="opic" aria-label="PIC dalaman" class="selpill">' + opts(picList(), pic, 'PIC dalaman: Semua') + '</select></div>' + searchBox('oq', 'Nama surau / masjid atau PIC') + '</div>' +
-    '<div class="scroll"><table class="tbl"><thead><tr><th>Surau / Masjid</th><th>Kawasan</th><th>Projek aktif</th><th>' + (arch ? 'Sebab dibuang' : 'Peringkat terkini') + '</th><th>' + (arch ? 'Tarikh dibuang' : 'Aktiviti terakhir') + '</th></tr></thead><tbody>' +
+    '<select data-f="ocat" aria-label="Kawasan" class="selpill">' + opts(M.kategori, f.ocat, 'Semua kawasan') + '</select><select data-f="opic" aria-label="PIC dalaman" class="selpill">' + opts(picList(), pic, 'PIC dalaman: Semua') + '</select></div>' + searchBox('oq', 'Nama ' + nm + ' atau PIC') + '</div>' +
+    '<div class="scroll"><table class="tbl"><thead><tr><th>' + J + '</th><th>Kawasan</th><th>Projek aktif</th><th>' + (arch ? 'Sebab dibuang' : 'Peringkat terkini') + '</th><th>' + (arch ? 'Tarikh dibuang' : 'Aktiviti terakhir') + '</th></tr></thead><tbody>' +
     list.map(function (o) {
       var ps = sortBy(projectsOf(o.id), 'last_activity', true), act = ps.filter(function (p) { return !closed(p); }), c = mainContact(o.id), top = act[0] || ps[0];
       return '<tr class="click" data-href="#/org/' + o.id + '"><td><span class="who">' + avatar(c ? c.full_name : o.name, 32) + '<span>' + link('org', o.id, o.name) + '<span class="sub" style="display:block">' + h(c ? c.full_name + (c.role ? ' · ' + c.role : '') : 'Tiada PIC') + (top && top.pic_dalaman ? ' · PIC dalaman ' + h(top.pic_dalaman) : '') + '</span></span></span></td><td style="color:var(--soft)">' + h(o.category) + '</td><td class="mono">' + act.length + ' / ' + ps.length + '</td>' +
         (arch ? '<td style="color:var(--soft)">' + h(o.archive_reason || '—') + '</td><td class="mono" style="font-size:0.75rem;color:var(--muted)">' + fmt(o.archived_at) + '</td>' : '<td>' + (top ? sB(top.status) : '—') + '</td><td class="mono" style="font-size:0.75rem;color:var(--muted)">' + fmt(top && top.last_activity) + '</td>') + '</tr>';
-    }).join('') + '</tbody></table></div>' + (list.length ? '' : '<div class="empty" style="margin:16px">' + (arch ? 'Tiada surau / masjid dibuang' : 'Tiada surau / masjid sepadan') + '</div>') + '</section>';
+    }).join('') + '</tbody></table></div>' + (list.length ? '' : '<div class="empty" style="margin:16px">' + (arch ? 'Tiada ' + nm + ' dibuang' : 'Tiada ' + nm + ' sepadan') + '</div>') + '</section>';
 };
 
 // ---------- Surau / Masjid: profil ----------
@@ -36,7 +38,7 @@ vOrg = function (id) {
   var pid = (S.qp && projOf(S.qp) && projOf(S.qp).org_id === id) ? S.qp : (S.f.oproj && projOf(S.f.oproj) && projOf(S.f.oproj).org_id === id ? S.f.oproj : ((ps.filter(function (p) { return !closed(p); })[0] || ps[0] || {}).id));
   var p = pid ? projOf(pid) : null, tab = S.f.otab || 'sum', wa = c && waFor(p, c);
   var rb = function (href, icon, label, attrs) { return href ? '<a class="rbtn" href="' + href + '"' + (attrs || '') + ' aria-label="' + label + '" title="' + label + '">' + icon + '</a>' : '<button type="button" class="rbtn" ' + attrs + ' aria-label="' + label + '" title="' + label + '">' + icon + '</button>'; };
-  var head = '<a href="#/orgs" class="back">← Semua surau / masjid</a><header class="prof"><div class="prof-av">' + avatar(c ? c.full_name : o.name, 96) + '<div class="rbtns">' +
+  var head = (jenisOf(o) === 'Agensi' ? '<a href="#/agensi" class="back">← Semua agensi</a>' : '<a href="#/orgs" class="back">← Semua surau / masjid</a>') + '<header class="prof"><div class="prof-av">' + avatar(c ? c.full_name : o.name, 96) + '<div class="rbtns">' +
     (c && c.phone ? rb('tel:' + String(c.phone).replace(/[^\d+]/g, ''), IC.phone, 'Telefon ' + c.full_name) : '') + (wa ? rb(wa, IC.chat, 'WhatsApp ' + c.full_name, ' target="_blank" rel="noopener"') : '') + (c && c.email ? rb('mailto:' + c.email, IC.mail, 'E-mel ' + c.full_name) : '') +
     rb('', IC.cal, 'Meeting baharu', 'data-act="meeting" data-org="' + id + '"' + (p ? ' data-project="' + p.id + '"' : '')) + rb('', IC.pen, 'Conteng', 'data-act="conteng"') + '</div></div>' +
     '<div class="prof-main"><h1>' + h(o.name) + '</h1><div class="prof-meta"><span>' + h(c ? c.full_name + (c.role ? ' – ' + c.role : '') : 'Tiada PIC') + ' · ' + h(o.category) + '</span>' + (c && c.phone ? '<span class="mono">' + h(c.phone) + '</span>' : '') + (o.address ? '<span>' + h(o.address) + '</span>' : '') + (c && c.email ? '<span>' + h(c.email) + '</span>' : '') + '</div>' +

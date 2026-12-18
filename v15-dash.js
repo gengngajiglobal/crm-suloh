@@ -77,7 +77,7 @@ function kpis() {
   var open = D.projects.filter(function (p) { return !closed(p); });
   var lockedM = sumRM(wonM), tgt = getTarget();
   return {
-    orgs: D.orgs.length, orgsNewM: D.orgs.filter(function (o) { return dLocal(o.created_at) >= r[0]; }).length,
+    orgs: D.orgs.length, orgsA: D.orgs.filter(function (o) { return jenisOf(o) === 'Agensi'; }).length, orgsNewM: D.orgs.filter(function (o) { return dLocal(o.created_at) >= r[0]; }).length,
     forecast: D.projects.reduce(function (s, p) { return s + (closed(p) && p.status !== 'Confirm' ? 0 : (ODDS[p.status] || 0) * (Number(p.value_rm) || 0)); }, 0),
     openVal: sumRM(open), openN: open.length,
     lockedM: lockedM, lockedN: wonM.length, lockedPct: Math.round(lockedM / tgt * 100), target: tgt,
@@ -160,7 +160,7 @@ function vDash() {
     '<div class="filters"><button type="button" class="btn" data-act="copy-summary">' + IC.copy + 'Salin ringkasan</button></div></header>' +
     '<div class="dash">' + wlPanel() + '<div class="dash-main">' +
     '<div class="kcards">' +
-    card('k-black', IC.build, 'Jumlah Surau / Masjid', K.orgs, K.orgsNewM ? '+' + K.orgsNewM + ' baharu bulan ini' : K.openN + ' projek terbuka', '', '#/orgs') +
+    card('k-black', IC.build, 'Jumlah tempat', K.orgs, K.orgsNewM ? '+' + K.orgsNewM + ' baharu bulan ini' : K.openN + ' projek terbuka', '<span class="kc-s kc-split">' + (K.orgs - K.orgsA) + ' surau / masjid · ' + K.orgsA + ' agensi</span>', '#/orgs') +
     card('k-lime', IC.trend, 'Ramalan', rmK(K.forecast), 'nilai × peluang setiap peringkat', '', '#/pipeline') +
     card('k-blue', IC.trophy, 'Dikunci · ' + BULAN[now.getMonth()], rmK(K.lockedM), K.lockedPct + '% daripada sasaran ' + rmK(K.target) + ' · ' + K.lockedN + ' projek', '<span class="kbar"><i style="width:' + Math.min(100, K.lockedPct) + '%"></i></span>', '#/report') +
     card('k-white', IC.target, 'Kadar Berjaya', K.rate + '%', K.won + ' daripada ' + K.closed + ' projek ditutup', '', '#/report') + '</div>' +
