@@ -48,6 +48,18 @@ try {
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'ui-dashboard.png'), fullPage: false });
   await nav('#/tasks'); t = await main();
   check(!t.includes('Tugasan Masjid Dibuang'), '(1) Tindakan memaparkan tugasan surau dibuang');
+  // (17) Tindakan: tiada Boss; follow-up projek digabung
+  check(!/Boss/.test(t), '(17) halaman Tindakan masih ada "Boss"');
+  check(t.includes('Surau Aktif Zul') && t.includes('Follow-up Hari ke-7'), '(17) follow-up projek lewat tiada dalam Tindakan: ' + t.slice(0, 300).replace(/\n/g, ' | '));
+  check((await page.locator('#main .trow a[href="#/org/org-a"]').count()) > 0, '(17) baris follow-up tiada pautan ke profil');
+  await page.click('#main [data-act="new-task"]'); await page.waitForSelector('#modal-root .modal');
+  check((await page.locator('#modal-root [name="assignee"]').count()) === 0, '(17) borang tindakan masih ada medan Siapa');
+  await page.keyboard.press('Escape');
+  await page.fill('#main form[data-form="qtask"] [name="description"]', 'Tindakan Ujian 17'); await page.click('#main form[data-form="qtask"] [type="submit"]'); await page.waitForTimeout(400);
+  t = await main();
+  check(t.includes('Tindakan Ujian 17'), '(17) tindakan manual baharu tak keluar dalam Hari ini');
+  check((await page.locator('#main form[data-form="qtask"] [name="assignee"]').count()) === 0, '(17) borang pantas masih ada medan Siapa');
+  await page.evaluate(() => { window.__MOCK.tasks = window.__MOCK.tasks.filter((x) => x.description !== 'Tindakan Ujian 17'); return window.PRM_RELOAD(); });
   await nav('#/calendar'); await page.click('[data-tab="ctab:agenda"]'); t = await main();
   check(!t.includes('Masjid Dibuang'), '(1) Kalendar/agenda memaparkan surau dibuang');
   check(t.includes('Surau Aktif Zul'), '(1) agenda tiada follow-up Surau Aktif Zul');

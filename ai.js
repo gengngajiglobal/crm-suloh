@@ -98,7 +98,7 @@ async function rvSave(f, form) {
   var st = f.u_status;
   if (st === 'Confirm' && !f.u_progdate) return toast('Status Confirm perlukan tarikh program', true);
   if (st && M.closed.indexOf(st) < 0 && !f.u_followup) f.u_followup = addDays(t, 7);
-  var tasks = $$('[data-rows] .row-ed', form).map(function (r) { return { description: $('[name=t_desc]', r).value.trim(), assignee: $('[name=t_who]', r).value || 'Saya', due_date: $('[name=t_due]', r).value || null }; }).filter(function (x) { return x.description; });
+  var tasks = $$('[data-rows] .row-ed', form).map(function (r) { return { description: $('[name=t_desc]', r).value.trim(), assignee: 'Saya', due_date: $('[name=t_due]', r).value || null }; }).filter(function (x) { return x.description; });
   var newPeople = [];
   for (var i = 0; form.elements['np_name_' + i]; i++) if (form.elements['np_on_' + i].checked && form.elements['np_name_' + i].value.trim()) newPeople.push({ full_name: form.elements['np_name_' + i].value.trim(), role: form.elements['np_role_' + i].value.trim() || null });
   var value = f.u_value ? Number(String(f.u_value).replace(/[^\d.]/g, '')) : null;
