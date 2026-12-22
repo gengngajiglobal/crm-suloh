@@ -202,7 +202,7 @@ function actionItems() {
   D.tasks.forEach(function (x) {
     if (x.status === 'Selesai' || !x.due_date || x.due_date > addDays(t, 1)) return;
     var late = daysLate(x.due_date), p = projOf(x.project_id);
-    A.push({ rank: late > 0 ? 90 + late : 40, dot: late > 0 ? '#E5484D' : '#E3B341', title: x.description, sub: (p ? orgName(p.org_id) + ' · ' + p.title + ' · ' : '') + (x.assignee || 'Saya'),
+    A.push({ rank: late > 0 ? 90 + late : 40, dot: late > 0 ? '#E5484D' : '#E3B341', title: x.description, sub: (p ? orgName(p.org_id) + ' · ' + p.title + ' · ' : '') + 'Tindakan',
       badge: late > 0 ? '<span class="late">LEWAT ' + late + ' HARI</span>' : '<span class="soon">' + (late === 0 ? 'HARI INI' : 'ESOK') + '</span>',
       links: '<button type="button" class="lnk" data-task-done="' + x.id + '">Tanda selesai</button>' });
   });
@@ -556,7 +556,7 @@ function mMeeting(ctx, m) {
     '<div class="field">Tindakan susulan baharu<div class="rows-ed" data-rows>' + actionRow() + '</div><button type="button" class="btn sm" data-act="add-row" style="align-self:flex-start">+ Tambah tindakan</button></div>' +
     F('Conteng asal', ta('raw_note', m ? m.raw_note : ctx.raw || '', 3), true), 'Simpan nota',
     function (f, form) {
-      var rows = $$('[data-rows] .row-ed', form).map(function (r) { return { description: $('[name=t_desc]', r).value.trim(), assignee: $('[name=t_who]', r).value.trim() || 'Saya', due_date: $('[name=t_due]', r).value || null }; }).filter(function (r) { return r.description; });
+      var rows = $$('[data-rows] .row-ed', form).map(function (r) { return { description: $('[name=t_desc]', r).value.trim(), assignee: 'Saya', due_date: $('[name=t_due]', r).value || null }; }).filter(function (r) { return r.description; });
       var row = cleanObj({ org_id: f.org_id, project_id: f.project_id, title: f.title, meeting_at: new Date(f.meeting_at).toISOString(), location: f.location, summary: f.summary, decisions: f.decisions, raw_note: f.raw_note });
       return run(async function () {
         var id;
@@ -571,7 +571,7 @@ function mMeeting(ctx, m) {
     }, { wide: true });
 }
 function peopleChecks(orgId, sel) { var cs = orgId ? contactsOf(orgId) : []; return cs.length ? cs.map(function (c) { return '<label><input type="checkbox" name="people" data-multi="1" value="' + c.id + '"' + (sel.indexOf(c.id) >= 0 ? ' checked' : '') + '>' + h(c.full_name) + (c.role ? ' · ' + h(c.role) : '') + '</label>'; }).join('') : '<span class="sub">' + (orgId ? 'Tiada PIC untuk surau / masjid ini. Tambah di halaman surau / masjid.' : 'Pilih surau / masjid dahulu') + '</span>'; }
-function actionRow(t) { t = t || {}; return '<div class="row-ed"><input name="t_desc" class="desc" placeholder="Tindakan, cth: Hantar quotation" aria-label="Tindakan" value="' + h(t.description || '') + '"><select name="t_who" aria-label="Siapa">' + opts(M.assignee, t.assignee === 'Boss' ? 'Boss' : 'Saya') + '</select><input name="t_due" type="date" aria-label="Tarikh akhir" value="' + h(t.due_date && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date) ? t.due_date : '') + '"><button type="button" class="btn sm" data-act="del-row" aria-label="Buang baris">✕</button></div>'; }
+function actionRow(t) { t = t || {}; return '<div class="row-ed"><input name="t_desc" class="desc" placeholder="Tindakan, cth: Hantar quotation" aria-label="Tindakan" value="' + h(t.description || '') + '"><input name="t_due" type="date" aria-label="Tarikh akhir" value="' + h(t.due_date && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date) ? t.due_date : '') + '"><button type="button" class="btn sm" data-act="del-row" aria-label="Buang baris">✕</button></div>'; }
 function mLog(ctx) {
   ctx = ctx || {}; var orgId = ctx.org || '';
   modal('Log perbualan', '<div class="fgrid">' + F('Surau / Masjid / Agensi *', sel('org_id', orgOptions(), orgId, 'Pilih…', 'required data-dep="org"')) + F('Projek', '<select name="project_id" data-dep="proj">' + opts(projOptions(orgId), ctx.project || '', '— Tiada projek —') + '</select>') +
@@ -588,10 +588,10 @@ function prioPick(name, val) { return '<div class="seg" role="radiogroup" aria-l
 function mTask(ctx, x) {
   ctx = ctx || {};
   modal(x ? 'Edit tindakan' : 'Tindakan baharu', '<div class="fgrid">' + F('Tindakan *', inp('description', x && x.description, 'required'), true) + F('Projek', sel('project_id', projOptions(''), x ? x.project_id : ctx.project || '', '— Tiada projek —'), true) +
-    F('Siapa', sel('assignee', M.assignee, x ? (x.assignee === 'Boss' ? 'Boss' : 'Saya') : 'Saya')) + '<div class="field">Keutamaan' + prioPick('priority', x ? x.priority || 'Sederhana' : 'Sederhana') + '</div>' +
+    '<div class="field">Keutamaan' + prioPick('priority', x ? x.priority || 'Sederhana' : 'Sederhana') + '</div>' +
     F('Tarikh akhir', inp('due_date', x ? x.due_date : ctx.due || '', 'type="date"')) + F('Masa (pilihan)', inp('due_time', x && x.due_time ? String(x.due_time).slice(0, 5) : '', 'type="time"')) +
     (x ? F('Status', sel('status', M.taskStatus, x.status)) : '') + '</div>', 'Simpan',
-    function (f) { var row = cleanObj({ description: f.description, project_id: f.project_id, assignee: f.assignee || 'Saya', due_date: f.due_date, due_time: f.due_time, priority: f.priority || 'Sederhana' }); if (x) { row.status = f.status; row.done_at = f.status === 'Selesai' ? (x.done_at || new Date().toISOString()) : null; } else if (ctx.meeting) row.meeting_id = ctx.meeting;
+    function (f) { var row = cleanObj({ description: f.description, project_id: f.project_id, assignee: x ? x.assignee || 'Saya' : 'Saya', due_date: f.due_date, due_time: f.due_time, priority: f.priority || 'Sederhana' }); if (x) { row.status = f.status; row.done_at = f.status === 'Selesai' ? (x.done_at || new Date().toISOString()) : null; } else if (ctx.meeting) row.meeting_id = ctx.meeting;
       return run(async function () { if (x) await upd('tasks', x.id, row); else await ins('tasks', [row]); }, 'Tindakan disimpan', ['tasks', 'projects']).then(function (ok) { if (ok) closeModal(); }); },
     x ? { extra: '<button type="button" class="btn" style="margin-right:auto" data-act="del-task" data-id="' + x.id + '">Padam</button>' } : null);
 }
