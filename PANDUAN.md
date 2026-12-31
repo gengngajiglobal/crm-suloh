@@ -30,7 +30,7 @@ Manager cipta akaun di Supabase: **Authentication → Users → Add user**, tand
 | Tindakan | Tindakan susulan: lewat, 7 hari, kemudian |
 | Dokumen | Kertas kerja dan dokumen lain, dengan status dan pautan |
 | Tetapan | Template WhatsApp, pautan media, rupa dan sasaran bulanan. Tiada import di sini (lihat bahagian 5, Import) |
-| Laporan | Ringkasan pipeline |
+| Laporan | Kad sasaran setahun (12 bulan), prestasi ikut bulan, suku atau tahun, sebab ditolak, status dan kawasan. RM dan bilangan program dikira ikut bulan program berlangsung |
 
 Di telefon, bar bawah ada jalan pintas untuk Conteng, Nota meeting dan Log perbualan.
 
