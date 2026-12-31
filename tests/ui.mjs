@@ -398,6 +398,21 @@ try {
   await nav('#/report'); await settle();
   check(/RM\s?1,234/.test(await page.locator('.rks .rk').first().innerText()), '(20) Laporan bulan ini tak sama dengan Dashboard');
 
+  // (21) Tindakan: butang Log pada baris follow-up; selepas log, follow-up lewat berpindah ke hadapan
+  await page.evaluate(() => { Object.assign(window.__MOCK.projects.find((x) => x.id === 'p-a'), { status: 'Follow up', fasa: 1, program: 'Suloh Percuma', next_followup: new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10), next_action: 'Log ujian 21', created_at: new Date().toISOString() }); return window.PRM_RELOAD(); });
+  await nav('#/tasks'); await page.click('[data-tab="ttab:today"]'); await settle();
+  const r21 = page.locator('#main .trow', { hasText: 'Log ujian 21' });
+  check((await r21.locator('[data-act="log"]').count()) === 1, '(21) butang Log tiada pada baris follow-up');
+  await page.setViewportSize({ width: 390, height: 844 }); await settle();
+  check((await r21.locator('.ti').evaluate((e) => e.getBoundingClientRect().width)) > 200, '(21) tajuk follow-up terhimpit pada telefon');
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await r21.locator('[data-act="log"]').click(); await page.waitForSelector('#modal-root .modal');
+  check((await page.locator('#modal-root [name="org_id"]').inputValue()) === 'org-a' && (await page.locator('#modal-root [name="project_id"]').inputValue()) === 'p-a', '(21) borang Log tidak pilih tempat / projek');
+  await page.fill('#modal-root [name="summary"]', 'Dah WhatsApp imam'); await page.click('#modal-root [type="submit"]'); await settle();
+  const l21 = await page.evaluate(() => ({ p: window.__MOCK.projects.find((x) => x.id === 'p-a'), i: window.__MOCK.interactions.some((x) => x.project_id === 'p-a' && x.summary === 'Dah WhatsApp imam') }));
+  check(l21.i && l21.p.fasa === 2 && l21.p.next_followup > new Date().toISOString().slice(0, 10), '(21) log tidak disimpan / follow-up tidak bergerak: ' + JSON.stringify([l21.i, l21.p.fasa, l21.p.next_followup]));
+  check(await page.evaluate(() => location.hash) === '#/tasks' && !(await main()).includes('Log ujian 21'), '(21) baris masih dalam Hari ini selepas log');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }

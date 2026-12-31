@@ -192,7 +192,7 @@ function fuRow(x) {
   var when = x.due_date ? (late ? 'Lewat ' + daysLate(x.due_date) + ' hari' : x.due_date === t ? 'Hari ini' : fmtS(x.due_date)) : 'Tiada tarikh';
   return '<div class="trow"><span class="ki k-fu">' + KIC.fu + '</span><a href="#/org/' + p.org_id + '" style="flex:1;min-width:0;color:inherit;text-decoration:none"><div class="ti">' + h(x.description) + '</div><div class="ts">' + h(p.title + ' · ' + p.status + (p.program ? ' · ' + p.program : '')) + '</div></a>' +
     (wa ? '<a class="btn sm" href="' + h(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-    '<span class="mono" style="font-size:0.75rem;white-space:nowrap;color:' + (late ? 'var(--red)' : 'var(--muted)') + '">' + when + '</span>' + pB(x.priority) + '</div>';
+    '<span class="mono" style="font-size:0.75rem;white-space:nowrap;color:' + (late ? 'var(--red)' : 'var(--muted)') + '">' + when + '</span>' + pB(x.priority) + '<button type="button" class="btn sm" data-act="log" data-org="' + p.org_id + '" data-project="' + p.id + '" title="Rekod perbualan &amp; tetapkan follow-up seterusnya">Log</button></div>';
 }
 function tRow(x) {
   var p = projOf(x.project_id), t = today(), done = x.status === 'Selesai', late = !done && x.due_date && x.due_date < t;
