@@ -78,20 +78,21 @@ function wlPanel() {
 
 // ---------- KPI ----------
 function kpis() {
-  var now = new Date(), r = monthRange(now), wonM = wonIn(r[0], r[1]), won = D.projects.filter(function (p) { return p.status === 'Confirm' || p.status === 'Selesai'; }), lost = D.projects.filter(function (p) { return p.status === 'Reject'; });
+  var now = new Date(), r = monthRange(now), progM = programsIn(now), won = D.projects.filter(function (p) { return p.status === 'Confirm' || p.status === 'Selesai'; }), lost = D.projects.filter(function (p) { return p.status === 'Reject'; });
   var open = D.projects.filter(function (p) { return !closed(p); });
-  var lockedM = sumRM(wonM), tgt = getTarget();
+  var valM = sumRM(progM), tgt = getTarget();
   return {
     orgs: D.orgs.length, orgsA: D.orgs.filter(function (o) { return jenisOf(o) === 'Agensi'; }).length, orgsNewM: D.orgs.filter(function (o) { return dLocal(o.created_at) >= r[0]; }).length,
     forecast: D.projects.reduce(function (s, p) { return s + (closed(p) && p.status !== 'Confirm' ? 0 : (ODDS[p.status] || 0) * (Number(p.value_rm) || 0)); }, 0),
     openVal: sumRM(open), openN: open.length,
-    lockedM: lockedM, lockedN: wonM.length, lockedPct: Math.round(lockedM / tgt * 100), target: tgt,
+    progM: valM, progN: progM.length, progPct: Math.round(valM / tgt * 100), target: tgt,
     rate: won.length + lost.length ? Math.round(won.length / (won.length + lost.length) * 100) : 0, closed: won.length + lost.length, won: won.length
   };
 }
 
 // ---------- Carta sasaran ----------
-function monthlyLocked(n) { var out = []; for (var i = n - 1; i >= 0; i--) { var d = monthAdd(-i), r = monthRange(d); out.push({ key: ymKey(d), label: BULAN[d.getMonth()].slice(0, 3), v: sumRM(wonIn(r[0], r[1])), cur: i === 0 }); } return out; }
+/** Nilai program n bulan terakhir, ikut bulan program berlangsung. */
+function monthlyProg(n) { var out = []; for (var i = n - 1; i >= 0; i--) { var d = monthAdd(-i); out.push({ key: ymKey(d), label: BULAN[d.getMonth()].slice(0, 3), v: sumRM(programsIn(d)), cur: i === 0 }); } return out; }
 /** Projek Confirm/Selesai yang programnya berlangsung antara dua tarikh. */
 function programsBetween(from, to) { return D.projects.filter(function (p) { return (p.status === 'Confirm' || p.status === 'Selesai') && p.program_date && p.program_date >= from && p.program_date <= to; }); }
 function programsIn(d) { var r = monthRange(d); return programsBetween(r[0], r[1]); }
@@ -157,7 +158,7 @@ function todayList(A) {
 // ---------- Dashboard ----------
 function profileName() { var m = S.meta || {}; if (m.full_name) return String(m.full_name).split(/\s+/)[0]; var n = S.email ? S.email.split('@')[0].replace(/[._\d]+/g, ' ').trim().split(' ')[0] : ''; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; }
 function vDash() {
-  var now = new Date(), K = kpis(), range = S.f.crange || 6, pts = monthlyLocked(range), A = todayItems();
+  var now = new Date(), K = kpis(), range = S.f.crange || 6, pts = monthlyProg(range), A = todayItems();
   var hello = now.getHours() < 12 ? 'Selamat pagi' : now.getHours() < 19 ? 'Selamat petang' : 'Selamat malam', nm = profileName();
   var meetT = A.filter(function (a) { return a.kind === 'meet'; }).length, taskT = A.filter(function (a) { return a.kind !== 'meet'; }).length, lateT = A.filter(function (a) { return a.late > 0; }).length;
   var stg = STAGES.map(function (s) { var L = D.projects.filter(function (p) { return p.status === s; }); return { s: s, n: L.length, v: sumRM(L) }; });
@@ -169,10 +170,10 @@ function vDash() {
     '<div class="kcards">' +
     card('k-black', IC.build, 'Jumlah tempat', K.orgs, K.orgsNewM ? '+' + K.orgsNewM + ' baharu bulan ini' : K.openN + ' projek terbuka', '<span class="kc-s kc-split">' + (K.orgs - K.orgsA) + ' surau / masjid · ' + K.orgsA + ' agensi</span>', '#/orgs') +
     card('k-lime', IC.trend, 'Ramalan', rmK(K.forecast), 'nilai × peluang setiap peringkat', '', '#/pipeline') +
-    card('k-blue', IC.trophy, 'Dikunci · ' + BULAN[now.getMonth()], rmK(K.lockedM), K.lockedPct + '% daripada sasaran ' + rmK(K.target) + ' · ' + K.lockedN + ' projek', '<span class="kbar"><i style="width:' + Math.min(100, K.lockedPct) + '%"></i></span>', '#/report') +
+    card('k-blue', IC.trophy, 'Program · ' + BULAN[now.getMonth()], rmK(K.progM), K.progPct + '% daripada sasaran ' + rmK(K.target) + ' · ' + K.progN + ' program', '<span class="kbar"><i style="width:' + Math.min(100, K.progPct) + '%"></i></span>', '#/report') +
     card('k-white', IC.target, 'Kadar Berjaya', K.rate + '%', K.won + ' daripada ' + K.closed + ' projek ditutup', '', '#/report') + '</div>' +
     '<div class="dgrid">' +
-    '<section class="card chart"><div class="card-h"><div><h2>RM dikunci berbanding sasaran</h2><div class="sub">Sasaran ' + rm(K.target) + ' sebulan</div></div><div class="seg" role="group" aria-label="Julat carta"><button type="button" data-crange="6" aria-pressed="' + (range === 6) + '">6B</button><button type="button" data-crange="12" aria-pressed="' + (range === 12) + '">12B</button></div></div>' + barChart(pts, K.target) + '</section>' +
+    '<section class="card chart"><div class="card-h"><div><h2>Nilai program berbanding sasaran</h2><div class="sub">Ikut bulan program berlangsung · sasaran ' + rm(K.target) + ' sebulan</div></div><div class="seg" role="group" aria-label="Julat carta"><button type="button" data-crange="6" aria-pressed="' + (range === 6) + '">6B</button><button type="button" data-crange="12" aria-pressed="' + (range === 12) + '">12B</button></div></div>' + barChart(pts, K.target) + '</section>' +
     '<section class="card"><div class="card-h"><div><h2>Pipeline</h2><div class="sub">' + rmK(K.openVal) + ' · ' + K.openN + ' projek terbuka</div></div></div>' +
     stg.map(function (x) { return '<a class="pstage" href="#/pipeline"><span class="pl"><b>' + x.s + '</b><span class="sub">' + x.n + ' projek</span></span><span class="pt"><i style="width:' + Math.max(x.n ? 4 : 0, Math.round((x.v || x.n) / maxV * 100)) + '%;background:' + DOT[x.s] + '"></i></span><span class="pv">' + (x.v ? rmK(x.v) : '—') + '</span></a>'; }).join('') + '</section>' +
     '<section class="card"><div class="card-h"><div><h2>Hari ini</h2><div class="sub">Meeting, tindakan &amp; follow-up ikut masa</div></div><a class="lnk" href="#/tasks">Semua tindakan</a></div>' + todayList(A) + '</section>' +
