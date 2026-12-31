@@ -548,7 +548,7 @@ a.kc:hover{transform:translateY(-2px)}
 @media (max-width:700px){.osum,.ocards{grid-template-columns:1fr;display:flex;flex-direction:column}.kcards{grid-template-columns:1fr 1fr}.kc{min-height:120px}.kc-v{font-size:1.5rem}.det .fgrid.three{grid-template-columns:1fr}.sbox{min-width:0;width:100%}.pstage{grid-template-columns:96px 1fr 56px}}
 @media print{@page{size:A4;margin:12mm}body{background:#fff}.no-print,.side,.topbar,.toast{display:none!important}.main{padding:0!important}.card,.rk{break-inside:avoid;box-shadow:none}html{zoom:.78}}
 .qlog .seg{flex-wrap:wrap}.card{min-width:0}
-@media (max-width:700px){.trow{flex-wrap:wrap}.trow>div{flex-basis:calc(100% - 80px)!important}.dash-main,.dash{min-width:0}.dash{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.trow{flex-wrap:wrap}.trow>div,.trow>a:not(.btn){flex-basis:calc(100% - 80px)!important}.dash-main,.dash{min-width:0}.dash{grid-template-columns:minmax(0,1fr)}}
 /* v1.5.1: menu sisi ikon sahaja */
 .side{flex:0 0 76px;width:76px;padding:20px 10px;align-items:center;gap:18px}
 .side .brand{padding:0;justify-content:center}.side .brand>div{display:none}
