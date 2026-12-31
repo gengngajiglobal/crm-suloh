@@ -150,8 +150,6 @@ button.kpi:hover{border-color:var(--accent);transform:translateY(-1px)}
 .task{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line2)}
 .task input[type=checkbox]{width:20px;height:20px;margin-top:1px;accent-color:var(--accent);flex-shrink:0}
 .task.done .desc{text-decoration:line-through;color:var(--faint)}
-.fab{position:fixed;right:22px;bottom:22px;z-index:15;height:52px;padding:0 20px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;font-size:0.9375rem;display:inline-flex;align-items:center;gap:8px;box-shadow:var(--shadow);cursor:pointer}
-.fab svg{width:18px;height:18px}
 .quickbar{display:none}
 .rows-ed{display:flex;flex-direction:column;gap:8px}
 .row-ed{display:grid;grid-template-columns:minmax(0,1fr) 120px 150px 40px;gap:8px;align-items:end}
@@ -159,13 +157,10 @@ button.kpi:hover{border-color:var(--accent);transform:translateY(-1px)}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
 .checks label{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:0.8125rem;font-weight:600;cursor:pointer;background:var(--surface-2)}
 .checks input{accent-color:var(--accent)}
-.inbox-item{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
-.inbox-item pre{margin:0;font:inherit;white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
 .hl{background:var(--amber-bg);color:var(--ink);border-radius:3px;padding:0 2px}
 @media (max-width:860px){
   .search-top{max-width:none}
-  .fab{display:none}
-  .quickbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .quickbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
   .quickbar button{height:48px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:0.75rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
   .quickbar button svg{width:20px;height:20px;color:var(--accent)}
   .main{padding-bottom:96px}
@@ -270,11 +265,9 @@ h1,.head h1,.modal h2,.login h1{font-family:'Fraunces',Georgia,serif;font-weight
   .head h1{font-size:1.625rem}
 }
 /* Susun dengan AI */
-.ai-wait{display:flex;gap:14px;align-items:center;padding:6px 0}
 .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold-strong);animation:spin .8s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
-.ai-raw{margin:0;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line2);font:inherit;font-size:0.8125rem;white-space:pre-wrap;color:var(--soft);overflow-wrap:anywhere}
 .btn svg,.pill svg{width:16px;height:16px}
 /* =========================================================
    Gaya cerah v1.4 (rujukan pengguna): mengatasi lapisan sebelumnya
@@ -375,7 +368,6 @@ h1,.head h1,.modal h2,.login h1{font-family:'Plus Jakarta Sans',system-ui,sans-s
   .kstat .kv{font-size:1.875rem}
   .side-sections{display:none}
 }
-.fab{display:none}
 .brand-mark.theme-light-only,.brand-mark.theme-dark-only{height:34px}
 @media (max-width:860px){.topright .btn.ghost,.topright .btn.black{display:none}.kbd{display:none}}
 a.kstat{text-decoration:none;color:inherit;border-radius:0}

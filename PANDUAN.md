@@ -23,7 +23,6 @@ Manager cipta akaun di Supabase: **Authentication → Users → Add user**, tand
 | Skrin | Fungsi |
 |---|---|
 | Dashboard | Meeting hari ini dan minggu ini, tindakan lewat, follow-up 7 hari, aktiviti terkini |
-| Peti Conteng | Tempat taip nota pantas. Simpan dulu, susun kemudian dengan "Susun sendiri" |
 | Surau / Masjid | Senarai surau dan masjid. Buka satu untuk nampak PIC, projek, dokumen dan sejarah. Tapis ikut Kawasan dan PIC dalaman |
 | Pipeline Projek | Papan projek ikut 6 status. Tapis ikut Kawasan |
 | Kalendar | Meeting, follow-up, tindakan dan tarikh program |
@@ -32,7 +31,7 @@ Manager cipta akaun di Supabase: **Authentication → Users → Add user**, tand
 | Tetapan | Template WhatsApp, pautan media, rupa dan sasaran bulanan. Tiada import di sini (lihat bahagian 5, Import) |
 | Laporan | Kad sasaran setahun (12 bulan), prestasi ikut bulan, suku atau tahun, sebab ditolak, status dan kawasan. RM dan bilangan program dikira ikut bulan program berlangsung |
 
-Di telefon, bar bawah ada jalan pintas untuk Conteng, Nota meeting dan Log perbualan.
+Di telefon, bar bawah ada jalan pintas untuk Nota meeting dan Log perbualan.
 
 ## 3. Status projek
 
@@ -120,16 +119,6 @@ Pages dah aktif: repo **Settings → Pages** → Source: **Deploy from a branch*
 
 Edit fail terus di GitHub (atau push dari komputer). Pages dikemas kini sendiri dalam 1 hingga 2 minit.
 
-### Susun dengan AI (disorok)
-
-Butang **Susun dengan AI** di Peti Conteng disorok secara lalai. Untuk hidupkan:
-
-1. Deploy Supabase Edge Function `susun-conteng` (kod dalam `supabase/functions/susun-conteng`).
-2. Tambah secret `ANTHROPIC_API_KEY` di Supabase: **Edge Functions → Secrets**.
-3. Dalam `config.js`, letak `ai: true`.
-
-Jangan letak API key dalam `config.js` atau mana-mana fail website. Ia hanya boleh disimpan sebagai secret Supabase.
-
 ### Ujian (untuk developer)
 
 ```
@@ -141,4 +130,3 @@ npm test
 - Data PIC (nama, telefon, e-mel) disimpan dalam Supabase di Frankfurt, dan hanya boleh dibaca selepas log masuk.
 - Pendaftaran awam ditutup. Setiap jadual dikunci dengan RLS.
 - Kod website di GitHub boleh dibaca umum, tapi tak ada data atau secret key di dalamnya. Hanya publishable key yang ada dalam `config.js`.
-- Kalau "Susun dengan AI" dihidupkan, kandungan conteng dan nama surau, projek dan PIC dihantar kepada Anthropic (Claude) untuk diproses. Jangan masukkan maklumat sensitif yang tak perlu, contohnya no. IC.
