@@ -349,6 +349,19 @@ try {
   check(/tab Agensi/.test(await toastTxt()), '(16c) toast edit tukar jenis tak jelas: ' + await toastTxt());
   await lands('Surau Silang', 'Agensi', '(16c) edit Surau→Agensi');
 
+  // (18) Status "Follow up" antara Kenalan baru dan Potensi
+  await nav('#/pipeline'); await page.click('[data-tab="ptab:board"]'); await settle();
+  const kh = await page.locator('#main .bcol-h b').allInnerTexts();
+  check(kh.join(',') === 'Kenalan baru,Follow up,Potensi,Tunggu lulus,Confirm,Selesai', '(18) susunan lajur Pipeline salah: ' + kh.join(','));
+  const tops = await page.locator('#main .bcol').evaluateAll((L) => L.map((e) => Math.round(e.getBoundingClientRect().top)));
+  check(tops.length === 6 && new Set(tops).size === 1, '(18) lajur Pipeline tidak sebaris: ' + tops.join(','));
+  await nav('#/project/p-a'); await settle();
+  await page.click('#main [data-act="status"]'); await page.waitForSelector('#modal-root .modal');
+  const ms = await page.locator('#modal-root [data-ms]').evaluateAll((L) => L.map((b) => b.dataset.ms));
+  check(ms.indexOf('Follow up') === ms.indexOf('Kenalan baru') + 1 && ms.indexOf('Potensi') === ms.indexOf('Follow up') + 1, '(18) susunan status salah: ' + ms.join(','));
+  await page.click('#modal-root [data-ms="Follow up"]'); await page.click('#modal-root [type="submit"]'); await settle();
+  check(await page.evaluate(() => window.__MOCK.projects.find((p) => p.id === 'p-a').status) === 'Follow up', '(18) status Follow up tidak disimpan');
+
   // (19) Laporan: kad sasaran setahun, ikut bulan program; bilangan program dikira walau tiada nilai RM
   const yr = new Date().getFullYear() + 1;
   await page.evaluate((y) => { ['prm-target', 'prm-floor'].forEach((k) => localStorage.removeItem(k));

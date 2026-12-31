@@ -511,7 +511,7 @@ a.kc:hover{transform:translateY(-2px)}
 .doc-per{border-radius:12px}
 .checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}.checks label{display:flex;gap:6px;align-items:center;font-weight:600}
 /* Pipeline */
-.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
 .bcol{background:var(--surface-3);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:320px;border:2px solid transparent}
 .bcol.drop-on{border-color:var(--accent);background:var(--green-tint)}
 .bcol-h{display:flex;align-items:center;gap:8px;padding:4px 4px 6px;font-size:0.8438rem}.bsum{margin-left:auto;font-weight:800;font-size:0.8125rem}
