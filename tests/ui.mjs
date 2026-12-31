@@ -386,6 +386,16 @@ try {
   await nav('#/report'); await settle(); gy = await page.locator('.goal').innerText();
   check(/RM\s?720,000/.test(gy) && /RM\s?20,000/.test(gy) && gy.includes('0/12'), '(19) sasaran baharu tidak dipakai');
 
+  // (20) Dashboard: kad & carta RM ikut bulan program, sama dengan Laporan
+  await page.evaluate(() => { const d = new Date(), iso = (n) => new Date(Date.UTC(d.getFullYear(), d.getMonth() + n, 15)).toISOString().slice(0, 10);
+    [['h1', iso(0), 1234], ['h2', iso(1), 9000]].forEach(([id, pd, v]) => window.__MOCK.projects.push({ id, owner_id: 'u1', org_id: 'org-a', title: 'Ujian ' + id, program: 'Suloh Percuma', status: 'Confirm', priority: 'Sederhana', fasa: 0, program_date: pd, value_rm: v, created_at: d.toISOString(), updated_at: d.toISOString() })); return window.PRM_RELOAD(); });
+  await nav('#/dashboard'); await settle();
+  const kb = await page.locator('.kc.k-blue').innerText();
+  check(/^Program · /.test(kb) && /RM\s?1,234/.test(kb) && kb.includes('1 program'), '(20) kad Program salah: ' + kb.replace(/\n/g, ' | '));
+  t = await main(); check(t.includes('Ikut bulan program berlangsung') && !/dikunci/i.test(t), '(20) Dashboard masih guna RM dikunci');
+  await nav('#/report'); await settle();
+  check(/RM\s?1,234/.test(await page.locator('.rks .rk').first().innerText()), '(20) Laporan bulan ini tak sama dengan Dashboard');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }
