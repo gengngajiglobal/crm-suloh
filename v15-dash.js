@@ -28,8 +28,13 @@ function sumRM(L) { return L.reduce(function (s, p) { return s + (Number(p.value
 function initials(n) { var w = String(n || '?').replace(/^(en|encik|pn|puan|tn|tuan|dr|ust|ustzh|ustaz|ustazah|cik|dato'?|datin)\.?\s+/i, '').split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase(); }
 function avatar(name, size) { var n = String(name || '?'), c = AVC[[].reduce.call(n, function (a, ch) { return a + ch.charCodeAt(0); }, 0) % AVC.length]; return '<span class="avatar" style="background:' + c + (size ? ';width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * .36) + 'px' : '') + '" aria-hidden="true">' + h(initials(n)) + '</span>'; }
 function mainContact(orgId) { var cs = contactsOf(orgId); return cs.filter(function (c) { return c.phone; })[0] || cs[0] || null; }
-function getTarget() { var v = 0; try { v = Number(localStorage.getItem('prm-target')); } catch (e) {} return v > 0 ? v : 50000; }
-function setTarget(v) { var n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); if (!(n > 0) || !/\d/.test(String(v))) n = 50000; try { localStorage.setItem('prm-target', String(n)); } catch (e) {} return n; }
+/** Sasaran sebulan (utama) dan tahap pertama. Disimpan dalam pelayar ini. */
+function numLS(k, def) { var v = 0; try { v = Number(localStorage.getItem(k)); } catch (e) {} return v > 0 ? v : def; }
+function saveLS(k, v, def) { var n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); if (!(n > 0)) n = def; try { localStorage.setItem(k, String(n)); } catch (e) {} return n; }
+function getTarget() { return numLS('prm-target', 50000); }
+function setTarget(v) { return saveLS('prm-target', v, 50000); }
+function getFloor() { return numLS('prm-floor', 25000); }
+function setFloor(v) { return saveLS('prm-floor', v, 25000); }
 function ymKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
 function monthAdd(n) { var d = new Date(); return new Date(d.getFullYear(), d.getMonth() + n, 1); }
 function stLog(pid, re) { return D.interactions.filter(function (x) { return x.project_id === pid && x.channel === 'Status' && re.test(x.summary || ''); }).sort(function (a, b) { return String(a.happened_at).localeCompare(String(b.happened_at)); })[0]; }
@@ -87,7 +92,9 @@ function kpis() {
 
 // ---------- Carta sasaran ----------
 function monthlyLocked(n) { var out = []; for (var i = n - 1; i >= 0; i--) { var d = monthAdd(-i), r = monthRange(d); out.push({ key: ymKey(d), label: BULAN[d.getMonth()].slice(0, 3), v: sumRM(wonIn(r[0], r[1])), cur: i === 0 }); } return out; }
-function programsIn(d) { var r = monthRange(d); return D.projects.filter(function (p) { return (p.status === 'Confirm' || p.status === 'Selesai') && p.program_date && p.program_date >= r[0] && p.program_date <= r[1]; }); }
+/** Projek Confirm/Selesai yang programnya berlangsung antara dua tarikh. */
+function programsBetween(from, to) { return D.projects.filter(function (p) { return (p.status === 'Confirm' || p.status === 'Selesai') && p.program_date && p.program_date >= from && p.program_date <= to; }); }
+function programsIn(d) { var r = monthRange(d); return programsBetween(r[0], r[1]); }
 /** Carta bar dengan garis sasaran. pts: [{label,v,cur,future}] */
 function barChart(pts, tgt) {
   var W = 760, H = 260, L = 48, R = 12, T = 16, B = 30, max = Math.max(tgt * 1.2, Math.max.apply(null, pts.map(function (p) { return p.v; })) * 1.1, 1);
@@ -191,12 +198,53 @@ function periodOf(kind, off) {
   else { a = new Date(y, m + off, 1); b = new Date(y, m + off + 1, 0); label = BULAN[a.getMonth()] + ' ' + a.getFullYear(); months = 1; }
   return { from: isoDate(a), to: isoDate(b), label: label, months: months };
 }
-function periodStats(P) { var W = wonIn(P.from, P.to), Lo = lostIn(P.from, P.to); return { won: W, lost: Lo, rm: sumRM(W), n: W.length, rate: W.length + Lo.length ? Math.round(W.length / (W.length + Lo.length) * 100) : 0 }; }
+function periodStats(P) { var W = wonIn(P.from, P.to), Lo = lostIn(P.from, P.to), Pg = programsBetween(P.from, P.to); return { won: W, lost: Lo, progs: Pg, rm: sumRM(Pg), n: Pg.length, rate: W.length + Lo.length ? Math.round(W.length / (W.length + Lo.length) * 100) : 0 }; }
 function delta(cur, prev, unit) { var d = cur - prev; if (!d) return '<span class="chip">sama</span>'; var up = d > 0, txt = unit === 'rm' ? (prev ? (up ? '+' : '') + Math.round(d / prev * 100) + '%' : (up ? '+' : '') + rmK(d)) : (up ? '+' : '') + d + (unit === 'pt' ? ' mata' : ''); return '<span class="chip ' + (up ? 'up' : 'down') + '">' + (up ? '▲ ' : '▼ ') + txt + '</span>'; }
+// ---------- Sasaran setahun ----------
+/** Nilai program bagi setiap bulan dalam tahun y, ikut tarikh program berlangsung. */
+function yearRows(y) {
+  var tgt = getTarget(), now = ymKey(new Date()), out = [];
+  for (var m = 0; m < 12; m++) {
+    var d = new Date(y, m, 1), L = programsIn(d), v = sumRM(L), k = ymKey(d);
+    out.push({ m: m, L: L, v: v, pct: Math.round(v / tgt * 100), cur: k === now, future: k > now });
+  }
+  return out;
+}
+/** Bulatan kemajuan. Penuh = sasaran; tanda kecil = tahap pertama. */
+function goalRing(v, tgt, floor, big) {
+  var R = big ? 80 : 26, W = big ? 18 : 7, c = big ? 100 : 32, C = 2 * Math.PI * R, len = Math.min(1, v / tgt) * C, col = v >= tgt ? 'var(--gold-strong)' : 'var(--chart)', tick = '';
+  if (big && floor < tgt) { var a = floor / tgt * 2 * Math.PI - Math.PI / 2, p = function (r) { return (c + r * Math.cos(a)).toFixed(1) + ' ' + (c + r * Math.sin(a)).toFixed(1); }; tick = '<path d="M' + p(R - W / 2 - 3) + 'L' + p(R + W / 2 + 3) + '" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>'; }
+  return '<svg viewBox="0 0 ' + c * 2 + ' ' + c * 2 + '" aria-hidden="true"><circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="' + W + '"/>' +
+    (v > 0 ? '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="' + W + '" stroke-linecap="round" stroke-dasharray="' + len.toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + c + ' ' + c + ')"/>' : '') + tick + '</svg>';
+}
+/** Tahun yang ada program, sentiasa termasuk tahun ini dan tahun depan. */
+function goalYears() {
+  var n = new Date().getFullYear(), Y = [n, n + 1];
+  D.projects.forEach(function (p) { if ((p.status !== 'Confirm' && p.status !== 'Selesai') || !p.program_date) return; var v = +p.program_date.slice(0, 4); if (v > 2000 && Y.indexOf(v) < 0) Y.push(v); });
+  return Y.sort();
+}
+function goalCard() {
+  var now = new Date(), y = S.f.gy || now.getFullYear(), tgt = getTarget(), floor = getFloor(), rows = yearRows(y);
+  var sel = S.f.gm != null ? S.f.gm : y === now.getFullYear() ? now.getMonth() : Math.max(0, rows.findIndex(function (r) { return r.L.length > 0; })), x = rows[sel];
+  var tot = rows.reduce(function (s, r) { return s + r.v; }, 0), nProg = rows.reduce(function (s, r) { return s + r.L.length; }, 0), ytgt = tgt * 12, hit = rows.filter(function (r) { return r.v >= tgt; }).length;
+  var noVal = D.projects.filter(function (p) { return (p.status === 'Confirm' || p.status === 'Selesai') && (!p.program_date || (!(Number(p.value_rm) > 0) && +p.program_date.slice(0, 4) === y)); });
+  var step = function (label, t) { var ok = x.v >= t; return '<li class="' + (ok ? 'ok' : '') + '"><i>' + (ok ? '✓' : '') + '</i><span><b>' + label + ' ' + rm(t) + '</b><span class="sub">' + (ok ? 'Dah capai' : 'Lagi ' + rm(t - x.v)) + '</span></span></li>'; };
+  var L = x.L.slice().sort(function (a, b) { return (Number(b.value_rm) || 0) - (Number(a.value_rm) || 0); });
+  return '<section class="card goal"><div class="card-h"><div><h2>Sasaran setahun ' + y + '</h2><div class="sub">' + 'Nilai program Confirm &amp; Selesai, ikut bulan program berlangsung · sasaran ' + rm(tgt) + ' sebulan</div></div><div class="filters no-print">' +
+    '<div class="seg" role="group" aria-label="Tahun">' + goalYears().map(function (v) { return '<button type="button" data-gy="' + v + '" aria-pressed="' + (v === y) + '">' + v + '</button>'; }).join('') + '</div></div></div>' +
+    '<div class="gyear"><div><b>' + rm(tot) + '</b> <span class="sub">nilai program daripada ' + rm(ytgt) + ' setahun · ' + nProg + ' program</span></div><span class="sub">' + (tot >= ytgt ? 'Sasaran setahun dah capai' : 'Lagi ' + rm(ytgt - tot)) + ' · ' + hit + '/12 bulan capai sasaran</span><span class="kbar"><i style="width:' + Math.min(100, tot / ytgt * 100) + '%"></i></span></div>' +
+    '<div class="gbody"><div class="gbig"><div class="gring" role="img" aria-label="' + BULAN[sel] + ': ' + rm(x.v) + ', ' + x.pct + '% daripada sasaran">' + goalRing(x.v, tgt, floor, true) + '<div class="gmid"><span class="sub">' + BULAN[sel] + '</span><b>' + rmK(x.v) + '</b><span class="sub">' + x.pct + '%</span></div></div>' +
+    '<ul class="gsteps">' + (floor < tgt ? step('Tahap 1:', floor) : '') + step('Sasaran:', tgt) + '</ul></div>' +
+    '<div class="gmonths">' + rows.map(function (r) {
+      var note = r.v >= tgt ? 'Capai' : r.v ? 'lagi ' + rmK(tgt - r.v) : r.future ? 'akan datang' : 'tiada';
+      return '<button type="button" class="gm' + (r.cur ? ' cur' : '') + (r.v >= tgt ? ' full' : '') + '" data-gm="' + r.m + '" aria-pressed="' + (r.m === sel) + '" aria-label="' + BULAN[r.m] + ': ' + rm(r.v) + ', ' + r.L.length + ' program, ' + note + '"><span class="gmr">' + goalRing(r.v, tgt, floor) + '<span>' + (r.v >= tgt ? '✓' : r.pct + '%') + '</span></span><span class="gml">' + BULAN[r.m].slice(0, 3) + '</span><b>' + (r.v ? rmK(r.v) : '—') + '</b><span class="sub">' + (r.L.length ? r.L.length + ' program' : note) + '</span></button>'; }).join('') + '</div></div>' +
+    '<div class="glist"><h3>' + BULAN[sel] + ' ' + y + ' · ' + L.length + ' program · ' + rm(x.v) + '</h3>' + (L.length ? '<div class="glrows">' + L.map(function (p) { return '<a class="listrow" href="#/org/' + p.org_id + '?p=' + p.id + '"><span style="flex:1;min-width:0"><b>' + h(orgName(p.org_id)) + '</b> <span class="sub">' + h(p.title) + '</span></span><b class="mono">' + (Number(p.value_rm) > 0 ? rm(p.value_rm) : '<span style="color:var(--red)">Tiada nilai</span>') + '</b></a>'; }).join('') + '</div>' : '<div class="sub">Tiada projek berlangsung bulan ini.</div>') + '</div>' +
+    (noVal.length ? '<div class="gwarn">' + noVal.length + ' projek Confirm/Selesai belum ada tarikh program atau nilai RM, jadi RM-nya tak dikira: ' + noVal.map(function (p) { return '<a href="#/org/' + p.org_id + '?p=' + p.id + '">' + h(orgName(p.org_id)) + '</a>'; }).join(', ') + '</div>' : '') + '</section>';
+}
 function vReport() {
   var kind = S.f.rper || 'm', off = S.f.roff || 0, P = periodOf(kind, off), Pp = periodOf(kind, off - 1), cur = periodStats(P), prev = periodStats(Pp), tgt = getTarget() * P.months;
   var pts = [];
-  for (var i = -3; i <= 3; i++) { var d = monthAdd(i), r = monthRange(d); pts.push({ label: BULAN[d.getMonth()].slice(0, 3), v: i > 0 ? sumRM(programsIn(d)) : sumRM(wonIn(r[0], r[1])), cur: i === 0, future: i > 0 }); }
+  for (var i = -3; i <= 3; i++) { var d = monthAdd(i); pts.push({ label: BULAN[d.getMonth()].slice(0, 3), v: sumRM(programsIn(d)), cur: i === 0, future: i > 0 }); }
   var upc = D.projects.filter(function (p) { return (p.status === 'Confirm') && p.program_date && p.program_date > monthRange(new Date())[1] && p.program_date <= monthRange(monthAdd(3))[1]; }).sort(function (a, b) { return a.program_date.localeCompare(b.program_date); });
   var reasons = {}; cur.lost.forEach(function (p) { var k = p.reject_reason || 'Tiada sebab'; reasons[k] = (reasons[k] || 0) + 1; });
   var rk = Object.keys(reasons).sort(function (a, b) { return reasons[b] - reasons[a]; }), rmax = Math.max(1, rk.length ? reasons[rk[0]] : 1);
@@ -206,16 +254,17 @@ function vReport() {
   var big = function (label, v, d, sub) { return '<div class="rk"><span class="kc-l">' + label + '</span><span class="rk-v">' + v + '</span><span class="rk-d">' + d + ' <span class="sub">vs ' + h(Pp.label) + '</span></span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</div>'; };
   return '<header class="head"><div><div class="sub">Prestasi outreach · ' + h(P.from.split('-').reverse().join('/')) + ' – ' + h(P.to.split('-').reverse().join('/')) + '</div><h1>Laporan · ' + h(P.label) + '</h1></div><div class="filters no-print">' +
     '<div class="seg" role="group" aria-label="Tempoh">' + [['m', 'Bulan'], ['q', 'Suku'], ['y', 'Tahun']].map(function (x) { return '<button type="button" data-rper="' + x[0] + '" aria-pressed="' + (kind === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-    '<button type="button" class="btn" data-roff="-1" aria-label="Tempoh sebelum">‹</button><button type="button" class="btn" data-roff="1" aria-label="Tempoh seterusnya"' + (off >= 0 ? ' disabled' : '') + '>›</button><button type="button" class="btn black" data-act="print">' + IC.print + 'Cetak / PDF</button></div></header>' +
-    '<div class="rks">' + big('RM dikunci', rm(cur.rm), delta(cur.rm, prev.rm, 'rm'), Math.round(cur.rm / tgt * 100) + '% daripada sasaran ' + rm(tgt) + '</span><span class="kbar"><i style="width:' + Math.min(100, Math.round(cur.rm / tgt * 100)) + '%"></i></span><span>') +
-    big('Program confirm', cur.n, delta(cur.n, prev.n), cur.n ? h(cur.won.slice(0, 3).map(function (p) { return orgName(p.org_id); }).join(', ')) + (cur.n > 3 ? ' +' + (cur.n - 3) : '') : '') +
-    big('Kadar confirm', cur.rate + '%', delta(cur.rate, prev.rate, 'pt'), cur.n + ' confirm · ' + cur.lost.length + ' reject dalam tempoh') + '</div>' +
-    '<section class="card chart"><div class="card-h"><div><h2>3 bulan lepas · bulan ini · 3 bulan depan</h2><div class="sub">Lepas: RM dikunci. Depan (garis putus): RM program Confirm yang dijadualkan berlangsung.</div></div></div>' + barChart(pts, getTarget()) +
-    (upc.length ? '<table class="tbl" style="margin-top:8px"><thead><tr><th>Tarikh program</th><th>Surau / Masjid</th><th>Program</th><th style="text-align:right">Nilai</th></tr></thead><tbody>' + upc.map(function (p) { return '<tr><td class="mono">' + fmt(p.program_date) + '</td><td>' + link('org', p.org_id, orgName(p.org_id)) + '</td><td>' + h(p.program || '—') + '</td><td class="mono" style="text-align:right">' + rm(p.value_rm) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="sub">Tiada program Confirm dijadualkan 3 bulan depan.</div>') + '</section>' +
+    '<button type="button" class="btn" data-roff="-1" aria-label="Tempoh sebelum">‹</button><button type="button" class="btn" data-roff="1" aria-label="Tempoh seterusnya">›</button><button type="button" class="btn black" data-act="print">' + IC.print + 'Cetak / PDF</button></div></header>' +
+    goalCard() +
+    '<div class="rks">' + big('Nilai program', rm(cur.rm), delta(cur.rm, prev.rm, 'rm'), Math.round(cur.rm / tgt * 100) + '% daripada sasaran ' + rm(tgt) + '</span><span class="kbar"><i style="width:' + Math.min(100, Math.round(cur.rm / tgt * 100)) + '%"></i></span><span>') +
+    big('Program berlangsung', cur.n, delta(cur.n, prev.n), cur.n ? h(cur.progs.slice(0, 3).map(function (p) { return orgName(p.org_id); }).join(', ')) + (cur.n > 3 ? ' +' + (cur.n - 3) : '') : '') +
+    big('Kadar confirm', cur.rate + '%', delta(cur.rate, prev.rate, 'pt'), cur.won.length + ' confirm · ' + cur.lost.length + ' reject dalam tempoh') + '</div>' +
+    '<section class="card chart"><div class="card-h"><div><h2>3 bulan lepas · bulan ini · 3 bulan depan</h2><div class="sub">RM ikut bulan program berlangsung. Garis putus: program Confirm yang akan datang.</div></div></div>' + barChart(pts, getTarget()) +
+    (upc.length ? '<div class="scroll"><table class="tbl" style="margin-top:8px"><thead><tr><th>Tarikh program</th><th>Tempat</th><th>Program</th><th style="text-align:right">Nilai</th></tr></thead><tbody>' + upc.map(function (p) { return '<tr><td class="mono">' + fmt(p.program_date) + '</td><td>' + link('org', p.org_id, orgName(p.org_id)) + '</td><td>' + h(p.program || '—') + '</td><td class="mono" style="text-align:right">' + rm(p.value_rm) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="sub">Tiada program Confirm dijadualkan 3 bulan depan.</div>') + '</section>' +
     '<div class="row"><section class="card" style="flex:1 1 360px"><h2>Sebab ditolak · ' + h(P.label) + '</h2>' + (rk.length ? rk.map(function (k) { return bar(k, reasons[k], rmax, 'var(--red)'); }).join('') : '<div class="empty">Tiada reject dalam tempoh ini</div>') + '</section>' +
     '<section class="card" style="flex:1 1 360px"><h2>Taburan status <span class="tag">semasa</span></h2>' + stc.map(function (x) { return bar(x[0], x[1], smax, DOT[x[0]]); }).join('') + '</section></div>' +
-    '<section class="card"><h2>Prestasi ikut kawasan · ' + h(P.label) + '</h2><div class="scroll"><table class="tbl"><thead><tr><th>Kawasan</th><th>Tempat</th><th>Confirm</th><th>Reject</th><th>Kadar confirm</th><th style="text-align:right">RM dikunci</th></tr></thead><tbody>' +
-    kawasanRows().map(function (r) { var ids = r.ids, w = cur.won.filter(function (p) { return ids.indexOf(p.org_id) >= 0; }), l = cur.lost.filter(function (p) { return ids.indexOf(p.org_id) >= 0; });
-      return '<tr' + (r.rest ? ' class="krest"' : '') + '><td>' + (r.rest ? h(r.label) : '<b>' + h(r.label) + '</b>') + '</td><td class="mono">' + ids.length + '</td><td class="mono" style="color:var(--green)">' + w.length + '</td><td class="mono" style="color:var(--red)">' + l.length + '</td><td class="mono">' + (w.length + l.length ? Math.round(w.length / (w.length + l.length) * 100) : 0) + '%</td><td class="mono" style="text-align:right">' + rm(sumRM(w)) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
+    '<section class="card"><h2>Prestasi ikut kawasan · ' + h(P.label) + '</h2><div class="scroll"><table class="tbl"><thead><tr><th>Kawasan</th><th>Tempat</th><th>Confirm</th><th>Reject</th><th>Kadar confirm</th><th>Program</th><th style="text-align:right">Nilai program</th></tr></thead><tbody>' +
+    kawasanRows().map(function (r) { var ids = r.ids, w = cur.won.filter(function (p) { return ids.indexOf(p.org_id) >= 0; }), l = cur.lost.filter(function (p) { return ids.indexOf(p.org_id) >= 0; }), g = cur.progs.filter(function (p) { return ids.indexOf(p.org_id) >= 0; });
+      return '<tr' + (r.rest ? ' class="krest"' : '') + '><td>' + (r.rest ? h(r.label) : '<b>' + h(r.label) + '</b>') + '</td><td class="mono">' + ids.length + '</td><td class="mono" style="color:var(--green)">' + w.length + '</td><td class="mono" style="color:var(--red)">' + l.length + '</td><td class="mono">' + (w.length + l.length ? Math.round(w.length / (w.length + l.length) * 100) : 0) + '%</td><td class="mono">' + g.length + '</td><td class="mono" style="text-align:right">' + rm(sumRM(g)) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
     '<section class="card"><h2>Senyap lebih 30 hari <span class="tag">semasa</span> <span class="sub">' + silent.length + ' projek perlu dihubungi semula</span></h2>' + (silent.length ? silent.slice(0, 30).map(function (p) { return '<a class="listrow" href="#/org/' + p.org_id + '?p=' + p.id + '" style="text-decoration:none;color:var(--ink)"><span style="flex:1"><b>' + h(orgName(p.org_id)) + '</b> <span class="sub">' + h(p.title) + '</span></span>' + sB(p.status) + '<span class="mono sub">' + daysSince(p.last_activity) + ' hari</span></a>'; }).join('') : '<div class="empty">Tiada</div>') + '</section>';
 }

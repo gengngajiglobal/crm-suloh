@@ -250,7 +250,7 @@ function vSettings() {
       '<div class="lrow"><span class="sub">Tetapan disimpan dalam pelayar peranti ini.</span><button type="button" class="btn sm" data-look="reset:1">Set semula</button></div></section>' +
       '<section class="card" style="flex:1 1 280px"><div class="kc-l">Pratonton</div><div class="kcards" style="grid-template-columns:1fr 1fr"><span class="kc k-black"><span class="kc-l">Jumlah Surau / Masjid</span><span class="kc-v">48</span></span><span class="kc k-lime"><span class="kc-l">Ramalan</span><span class="kc-v">RM62K</span></span></div><div class="filters"><button type="button" class="btn black">Butang utama</button>' + pB('Segera') + sB('Tunggu lulus') + '</div></section></div>';
   }
-  if (tab === 'data') return hdr + '<form class="card" data-form="target"><h2>Sasaran bulanan</h2><div class="sub">Dipakai di Dashboard (kad Dikunci, carta) dan Laporan (suku = ×3, tahun = ×12).</div><div class="filters">' + F('RM sebulan', inp('target', getTarget(), 'inputmode="decimal" required style="width:180px"')) + '<button type="submit" class="btn black" style="align-self:flex-end">Simpan sasaran</button></div></form>' +
+  if (tab === 'data') return hdr + '<form class="card" data-form="target"><h2>Sasaran bulanan</h2><div class="sub">Dipakai di Dashboard (kad Dikunci, carta) dan Laporan (suku = ×3, tahun = ×12).</div><div class="filters">' + F('Sasaran sebulan (RM)', inp('target', getTarget(), 'inputmode="decimal" required style="width:180px"')) + F('Tahap 1 (RM)', inp('floor', getFloor(), 'inputmode="decimal" required style="width:180px"')) + '<button type="submit" class="btn black" style="align-self:flex-end">Simpan sasaran</button></div></form>' +
     vSettingsOld().replace(/^[\s\S]*?<\/header>/, '').replace(/<section class="card"><h2>Akaun<\/h2>[\s\S]*?<\/section>/, '') +
     '<section class="card"><h2>Rekod</h2><div class="sub">' + TABLES.filter(function (x) { return x !== 'meeting_contacts'; }).map(function (x) { return x + ': ' + D[x].length; }).join(' · ') + '</div></section>';
   var nm = m.full_name || '';
@@ -274,7 +274,7 @@ function taskDone(id, done) {
   });
 }
 document.addEventListener('click', function (e) {
-  var t = e.target.closest('[data-wl],[data-oproj],[data-tab],[data-pf],[data-lsort],[data-look],[data-prio],[data-tpl-edit],[data-rper],[data-roff],[data-doc-row],button[data-tdone],[data-act="new-template"],[data-act="del-template"],[data-act="print"]');
+  var t = e.target.closest('[data-wl],[data-oproj],[data-tab],[data-pf],[data-lsort],[data-look],[data-prio],[data-tpl-edit],[data-rper],[data-roff],[data-gm],[data-gy],[data-doc-row],button[data-tdone],[data-act="new-template"],[data-act="del-template"],[data-act="print"]');
   if (!t) return;
   var d = t.dataset;
   if (d.wl) { S.f.wl = d.wl; try { localStorage.setItem('prm-wl', d.wl); } catch (err) {} render(); }
@@ -286,7 +286,9 @@ document.addEventListener('click', function (e) {
   else if (d.prio) { var p = projOf(d.prio), nx = M.priority[(M.priority.indexOf(p.priority) + 1) % M.priority.length]; run(function () { return upd('projects', p.id, { priority: nx }); }, 'Keutamaan: ' + nx, ['projects']); }
   else if (d.tplEdit) mTemplate(byId('templates', d.tplEdit));
   else if (d.rper) { S.f.rper = d.rper; S.f.roff = 0; render(); }
-  else if (d.roff) { S.f.roff = Math.min(0, (S.f.roff || 0) + Number(d.roff)); render(); }
+  else if (d.gm) { S.f.gm = Number(d.gm); render(); }
+  else if (d.gy) { S.f.gy = Number(d.gy); S.f.gm = null; render(); }
+  else if (d.roff) { S.f.roff = (S.f.roff || 0) + Number(d.roff); render(); }
   else if (d.docRow) { if (!e.target.closest('a')) mDoc({}, byId('documents', d.docRow)); }
   else if (d.tdone) taskDone(d.tdone, true);
   else if (d.act === 'new-template') mTemplate();
@@ -323,7 +325,7 @@ document.addEventListener('submit', function (e) {
     if (f.project_id) await upd('projects', f.project_id, cleanObj({ title: f.p_title, program: f.p_program, priority: f.p_priority, value_rm: NUM(f.p_value_rm) == null ? '' : NUM(f.p_value_rm), program_date: f.p_program_date, next_followup: f.p_next_followup, next_action: f.p_next_action, pic_dalaman: f.p_pic_dalaman }));
   }, 'Maklumat disimpan', ['orgs', 'contacts', 'projects']).finally(done);
   else if (k === 'qtask') run(function () { return ins('tasks', [cleanObj({ description: f.description, project_id: f.project_id, due_date: f.due_date, due_time: f.due_time, priority: f.priority || 'Sederhana', assignee: f.assignee || 'Saya' })]); }, 'Tindakan ditambah', ['tasks', 'projects']).finally(done);
-  else if (k === 'target') { var v = setTarget(f.target); toast('Sasaran: ' + rm(v) + ' sebulan'); done(); render(); }
+  else if (k === 'target') { var v = setTarget(f.target); setFloor(f.floor); toast('Sasaran: ' + rm(v) + ' sebulan'); done(); render(); }
   else if (k === 'profile') sb.auth.updateUser({ data: { full_name: f.full_name, title: f.title, phone: f.phone } }).then(function (r) { if (r.error) toast(friendlyErr(r.error), true); else { S.meta = (r.data.user && r.data.user.user_metadata) || {}; toast('Profil disimpan'); render(); } }).finally(done);
 });
 // Seret kad pipeline

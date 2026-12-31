@@ -362,6 +362,30 @@ try {
   await page.click('#modal-root [data-ms="Follow up"]'); await page.click('#modal-root [type="submit"]'); await settle();
   check(await page.evaluate(() => window.__MOCK.projects.find((p) => p.id === 'p-a').status) === 'Follow up', '(18) status Follow up tidak disimpan');
 
+  // (19) Laporan: kad sasaran setahun, ikut bulan program; bilangan program dikira walau tiada nilai RM
+  const yr = new Date().getFullYear() + 1;
+  await page.evaluate((y) => { ['prm-target', 'prm-floor'].forEach((k) => localStorage.removeItem(k));
+    [['g1', y + '-03-05', 30000], ['g2', y + '-03-20', 20000], ['g3', y + '-02-10', null], ['g4', null, 900]].forEach(([id, d, v]) => window.__MOCK.projects.push({ id, owner_id: 'u1', org_id: 'org-a', title: 'Ujian ' + id, program: 'Suloh Percuma', status: 'Selesai', priority: 'Sederhana', fasa: 0, program_date: d, value_rm: v, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }));
+    return window.PRM_RELOAD(); }, yr);
+  await nav('#/report'); await settle(); await page.click('[data-gy="' + yr + '"]'); await settle();
+  check((await page.locator('.goal .gm').count()) === 12, '(19) bukan 12 bulan');
+  let gy = await page.locator('.goal .gyear').innerText();
+  check(/RM\s?50,000/.test(gy) && /RM\s?600,000/.test(gy) && gy.includes('3 program') && gy.includes('1/12'), '(19) jumlah setahun salah: ' + gy);
+  const feb = await page.locator('[data-gm="1"]').innerText(), mac = await page.locator('[data-gm="2"]').innerText();
+  check(feb.includes('1 program') && mac.includes('2 program') && mac.includes('✓'), '(19) bulatan bulan salah: ' + feb + ' / ' + mac);
+  check((await page.locator('.goal .glist h3').innerText()).includes('Februari'), '(19) bulan pertama ada program tidak dipilih');
+  check((await page.locator('.goal .gwarn').innerText()).startsWith('2 projek'), '(19) amaran tiada nilai/tarikh salah');
+  await page.click('[data-gm="2"]'); await settle();
+  check((await page.locator('.goal .gsteps .ok').count()) === 2 && (await page.locator('.goal .glist .listrow').count()) === 2, '(19) klik bulan tidak tukar butiran');
+  await page.evaluate(() => { const d = new Date(); window.__MOCK.projects.find((p) => p.id === 'g1').status = 'Confirm'; window.__MOCK.projects.find((p) => p.id === 'g1').program_date = new Date(Date.UTC(d.getFullYear(), d.getMonth() + 1, 15)).toISOString().slice(0, 10); return window.PRM_RELOAD(); });
+  await page.setViewportSize({ width: 390, height: 844 }); await settle();
+  check((await main()).includes('TARIKH PROGRAM') && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '(19) Laporan terkeluar ke tepi pada telefon');
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await nav('#/settings'); await page.click('[data-tab="stab:data"]'); await settle();
+  await page.fill('form[data-form="target"] [name="target"]', '60000'); await page.fill('form[data-form="target"] [name="floor"]', '20000'); await page.click('form[data-form="target"] [type="submit"]'); await settle();
+  await nav('#/report'); await settle(); gy = await page.locator('.goal').innerText();
+  check(/RM\s?720,000/.test(gy) && /RM\s?20,000/.test(gy) && gy.includes('0/12'), '(19) sasaran baharu tidak dipakai');
+
   if (errors.length) fail.push('ralat console: ' + errors.join(' | '));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); server.kill(); }
