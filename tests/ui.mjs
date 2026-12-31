@@ -64,16 +64,18 @@ try {
   check(!t.includes('Masjid Dibuang'), '(1) Kalendar/agenda memaparkan surau dibuang');
   check(t.includes('Surau Aktif Zul'), '(1) agenda tiada follow-up Surau Aktif Zul');
 
-  // (6) Tiada butang AI
-  await nav('#/inbox');
-  const aiVisible = async () => page.locator('button:visible', { hasText: /dengan AI|Simpan & susun|Simpan &amp; susun/ }).count();
-  check((await aiVisible()) === 0, '(6) butang AI kelihatan di Peti Conteng');
-  check((await page.locator('button:visible', { hasText: 'Susun sendiri' }).count()) > 0, '(6) "Susun sendiri" hilang');
-  await page.click('.topbar [data-act="conteng"]'); await page.waitForSelector('#modal-root .modal');
-  check((await aiVisible()) === 0, '(6) butang AI kelihatan dalam modal Conteng');
-  await page.click('#modal-root [data-close]');
+  // (6) Peti Conteng & Susun dengan AI dibuang sepenuhnya
+  check((await page.locator('[data-act="conteng"], [data-go="inbox"]').count()) === 0, '(6) butang / menu Conteng masih ada');
+  check(!(await page.evaluate(() => window.__MOCK_CALLS.some((c) => JSON.stringify(c).includes('inbox')))), '(6) jadual inbox masih dibaca');
+  await nav('#/inbox'); await settle();
+  check((await page.locator('#nav [data-go="dashboard"][aria-current="page"]').count()) === 1, '(6) pautan lama #/inbox tidak kembali ke Dashboard');
   await nav('#/settings'); await page.click('[data-tab="stab:data"]'); t = await main();
-  check(!/Susun dengan AI/.test(t), '(6) bahagian "Susun dengan AI" kelihatan di Tetapan');
+  check(!/Susun dengan AI|conteng/i.test(t), '(6) Conteng / AI kelihatan di Tetapan');
+  await page.evaluate(() => { location.hash = '#/dashboard'; }); await settle();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const qb = await page.locator('.quickbar button').evaluateAll((L) => L.map((b) => Math.round(b.getBoundingClientRect().width)));
+  check(qb.length === 2 && qb.every((w) => w > 160), '(6) bar telefon tidak dibahagi dua: ' + qb.join(','));
+  await page.setViewportSize({ width: 1366, height: 900 });
 
   // (2) Pipeline + penapis PIC dalaman
   await nav('#/pipeline'); await page.click('[data-tab="ptab:list"]'); await settle();
