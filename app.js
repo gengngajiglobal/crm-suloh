@@ -5,7 +5,7 @@ var VERSION = '1.5.2';
 var M = {
   kategori: [],                       // Kawasan: dibina daripada orgs.category dalam data (deriveMeta)
   hubungan: ['Baru', 'Aktif', 'Cold', 'VIP'],
-  status: ['Kenalan baru', 'Potensi', 'Tunggu lulus', 'Confirm', 'Selesai', 'Reject'],
+  status: ['Kenalan baru', 'Follow up', 'Potensi', 'Tunggu lulus', 'Confirm', 'Selesai', 'Reject'],
   closed: ['Confirm', 'Reject', 'Selesai'],
   priority: ['Segera', 'Sederhana', 'Hold'],
   assignee: ['Saya', 'Boss'],
@@ -29,9 +29,9 @@ function $(s, el) { return (el || document).querySelector(s); }
 function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
 function cv(v) { return v.indexOf('--') === 0 ? 'var(' + v + ')' : v; }
 function badge(text, pair) { return '<span class="badge" style="background:' + cv(pair ? pair[0] : '--grey-bg') + ';color:' + cv(pair ? pair[1] : '--soft') + '">' + h(text) + '</span>'; }
-var SC = { 'Kenalan baru': ['--teal-bg', '--teal'], 'Potensi': ['--amber-bg', '--amber'], 'Tunggu lulus': ['--blue-bg', '--blue'], 'Confirm': ['--green-bg', '--green'], 'Selesai': ['--lime-bg', '--lime-ink'], 'Reject': ['--grey-bg', '--soft'] };
-var DOT = { 'Kenalan baru': '#5FC4C4', 'Potensi': '#E9B949', 'Tunggu lulus': '#6FA8E8', 'Confirm': '#4CB782', 'Selesai': '#C3D94A', 'Reject': '#A3A8A4' };
-var ODDS = { 'Kenalan baru': 0.1, 'Potensi': 0.3, 'Tunggu lulus': 0.6, 'Confirm': 0.9, 'Selesai': 1, 'Reject': 0 };
+var SC = { 'Kenalan baru': ['--teal-bg', '--teal'], 'Follow up': ['--purple-bg', '--purple'], 'Potensi': ['--amber-bg', '--amber'], 'Tunggu lulus': ['--blue-bg', '--blue'], 'Confirm': ['--green-bg', '--green'], 'Selesai': ['--lime-bg', '--lime-ink'], 'Reject': ['--grey-bg', '--soft'] };
+var DOT = { 'Kenalan baru': '#5FC4C4', 'Follow up': '#9B7FE0', 'Potensi': '#E9B949', 'Tunggu lulus': '#6FA8E8', 'Confirm': '#4CB782', 'Selesai': '#C3D94A', 'Reject': '#A3A8A4' };
+var ODDS = { 'Kenalan baru': 0.1, 'Follow up': 0.2, 'Potensi': 0.3, 'Tunggu lulus': 0.6, 'Confirm': 0.9, 'Selesai': 1, 'Reject': 0 };
 var PC = { Segera: ['--red-bg', '--red'], Sederhana: ['--amber-bg', '--amber'], Hold: ['--hold-bg', '--hold'] };
 var RC = { Baru: ['--grey-bg', '--soft'], Aktif: ['--green-bg', '--green'], Cold: ['--blue-bg', '--blue'], VIP: ['--amber-bg', '--amber'] };
 var DSC = { 'Draf': ['--grey-bg', '--soft'], 'Semakan': ['--amber-bg', '--amber'], 'Lulus': ['--blue-bg', '--blue'], 'Dihantar': ['--green-bg', '--green'] };

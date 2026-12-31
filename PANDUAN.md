@@ -36,11 +36,12 @@ Di telefon, bar bawah ada jalan pintas untuk Conteng, Nota meeting dan Log perbu
 
 ## 3. Status projek
 
-Ada 6 status. Peraturannya:
+Ada 7 status. Peraturannya:
 
 | Status | Peraturan |
 |---|---|
-| Kenalan baru | Wajib ada tarikh follow-up. Surau yang baru dihubungi atau belum berminat, termasuk yang sedang di-follow-up |
+| Kenalan baru | Wajib ada tarikh follow-up. Tempat yang baru dimasukkan atau baru dihubungi |
+| Follow up | Wajib ada tarikh follow-up. Dah dihubungi dan sedang di-follow-up, tapi belum nampak minat |
 | Potensi | Wajib ada tarikh follow-up. Boleh isi tarikh dan masa meeting; kalau diisi, ia masuk Kalendar |
 | Tunggu lulus | Wajib ada tarikh follow-up |
 | Confirm | Wajib isi program (Suloh Percuma, Suloh Lanjutan atau Projek 585) dan tarikh program. Tarikh follow-up dibuang |
